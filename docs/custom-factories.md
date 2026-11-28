@@ -9,7 +9,8 @@ Use a **type factory** when every occurrence of a type should be generated in a 
 
 | Factory | API | Scope | Typical use |
 |---------|-----|-------|-------------|
-| Type factory | `factory(MyType::class) { ... }` | Every generated value of `MyType` | Value objects, primitives in a scenario, third-party types |
+| Type factory (`KClass`) | `factory(MyType::class) { ... }` | Every generated value of `MyType`, including all generic instantiations | Value objects, primitives in a scenario, third-party types |
+| Exact type factory (`KType`) | `factory<MyType<Arg>> { ... }` | Only the exact requested type | One generic instantiation such as `List<Number>` |
 | Property factory | `property(User::email) { ... }` | One constructor property on one class | Stable IDs, readable names, one field in a large object |
 
 ## Type factories
@@ -50,6 +51,61 @@ val account = someWithEmail<Account>()
 ```
 
 When `Account` is generated, `Email` is resolved by the type factory while `name` falls through to the built-in `String` resolver.
+
+## Exact type factories
+
+A class factory is intentionally broad: `factory(List::class)` replaces every list regardless of its element type.
+When you need to override one generic instantiation, register the factory against the complete type instead:
+
+```kotlin
+val someWithNumbers = someSetup {
+    factory<List<Number>> { listOf(1, 2.5, 3L) }
+}
+
+val numbers: List<Number> = someWithNumbers.some()
+val strings: List<String> = someWithNumbers.some() // normal generation
+```
+
+The reified `factory<T> { ... }` overload registers against `typeOf<T>()`, so generic arguments and nullability are
+part of the match. The lambda result must be assignable to `T` at compile time. You can also pass a `KType`
+explicitly when the type is only known at runtime:
+
+```kotlin
+val elementType = typeOf<String>()
+someSetup {
+    factory(List::class.createType(listOf(KTypeProjection.invariant(elementType)))) {
+        listOf("runtime-type")
+    }
+}
+```
+
+The runtime example uses `typeOf`, `KTypeProjection`, and `createType` from `kotlin.reflect` and
+`kotlin.reflect.full`.
+
+Matching is exact, which has a few consequences worth knowing:
+
+- `factory<List<Number>>` does not cover `List<Int>`, even though `List` is covariant. Register the exact element type
+  you request.
+- Star projections such as `List<*>` never match a concrete instantiation.
+- Hand-built keys must use the same projections as the request. `createType(covariant(...))` is not equal to
+  `typeOf<List<Number>>()`, so prefer `typeOf<T>()` and use invariant projections when building types manually.
+
+### Exact type matching precedence
+
+For a requested type, Some checks factories in this order:
+
+1. An exact `KType` match from `factory<T> { ... }` or `factory(kType) { ... }`.
+2. If the request is nullable, the same type with only its outer nullability removed. This is why a factory for
+   `List<Number>` also applies to `List<Number>?`.
+3. The class factory from `factory(MyType::class) { ... }`.
+
+An exact type factory therefore wins over a class factory for the same classifier, while the class factory continues
+to apply to every other instantiation.
+
+A factory registered for a non-null type also covers nullable requests for that type, before the nullable strategy
+runs. Registering a nullable type directly, such as `factory<List<Int>?>`, bypasses the nullable strategy for that
+type: the factory result is returned even when [NullableStrategy.AlwaysNull](strategies/nullable-strategy.md) is
+configured.
 
 ## Property factories
 

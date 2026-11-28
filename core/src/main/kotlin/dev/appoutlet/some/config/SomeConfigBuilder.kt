@@ -3,7 +3,9 @@ package dev.appoutlet.some.config
 import dev.appoutlet.some.core.FixtureContext
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
+import kotlin.reflect.KType
 import kotlin.reflect.full.instanceParameter
+import kotlin.reflect.typeOf
 
 /**
  * Mutable builder for creating immutable [SomeConfig] instances.
@@ -32,8 +34,13 @@ import kotlin.reflect.full.instanceParameter
  * ```kotlin
  * someSetup {
  *     factory(String::class) { "fixed-value" }
+ *     factory<List<Int>> { listOf(1, 2, 3) }
  * }
  * ```
+ *
+ * A class factory registered with a [KClass] applies to every generic instantiation and nullable variant of that
+ * class. An exact type factory registered with a [KType] applies only to the requested type, and takes precedence
+ * over a class factory for the same classifier.
  */
 class SomeConfigBuilder {
     private val _strategies: MutableMap<KClass<out Strategy>, Strategy> = mutableMapOf()
@@ -45,6 +52,7 @@ class SomeConfigBuilder {
     var seed: Long? = null
 
     private val _typeFactories = mutableMapOf<KClass<*>, FixtureContext.() -> Any?>()
+    private val _exactTypeFactories = mutableMapOf<KType, FixtureContext.() -> Any?>()
     private val _propertyFactories = mutableMapOf<Pair<KClass<*>, String>, FixtureContext.() -> Any?>()
 
     /**
@@ -75,6 +83,43 @@ class SomeConfigBuilder {
     }
 
     /**
+     * Registers an exact type factory for the reified type [T].
+     *
+     * The factory is registered against `typeOf<T>()`, so generic arguments and nullability are part of the match.
+     * A factory registered for `List<Number>` does not apply to `List<String>`; it does apply to `List<Number>?` when
+     * the nullable request resolves to a non-null value. Exact type factories take precedence over class factories
+     * registered with [factory].
+     *
+     * Registering a nullable type, such as `factory<List<Int>?>`, bypasses [NullableStrategy] for that type: the
+     * factory result is returned even when the strategy would choose `null`. Register the non-null type instead when
+     * the strategy should still decide whether a value is generated.
+     *
+     * @param T The exact type this factory produces.
+     * @param typeFactory Lambda receiving a [FixtureContext] and returning a value of type [T].
+     */
+    inline fun <reified T> factory(noinline typeFactory: FixtureContext.() -> T) {
+        factory(typeOf<T>(), typeFactory)
+    }
+
+    /**
+     * Registers an exact type factory for the complete [KType].
+     *
+     * Matching is exact: the key must be equal to the requested type, including generic arguments, projections, and
+     * nullability. Prefer `typeOf<T>()` when building keys; hand-built types must use the same projections as the
+     * request to match.
+     *
+     * A nullable key bypasses [NullableStrategy] for that type. The value returned by the factory is not validated
+     * against [kType] at runtime, so returning `null` is only meaningful for a nullable key.
+     *
+     * @param kType The exact type to override, including generic arguments and nullability.
+     * @param typeFactory Lambda receiving a [FixtureContext] and returning a value assignable to [kType].
+     */
+    fun <T> factory(kType: KType, typeFactory: FixtureContext.() -> T) {
+        @Suppress("UNCHECKED_CAST")
+        _exactTypeFactories[kType] = typeFactory as FixtureContext.() -> Any?
+    }
+
+    /**
      * Registers a custom property factory function for a specific property of class [T].
      *
      * @param T The class containing the property.
@@ -100,14 +145,25 @@ class SomeConfigBuilder {
     }
 
     /**
-     * Populates the builder's type factory map with entries from an existing map.
+     * Populates the builder's class factory map with entries from an existing map.
      *
-     * Used internally by [SomeConfig.toBuilder] to transfer type factory registrations.
+     * Used internally by [SomeConfig.toBuilder] to transfer class factory registrations.
      *
-     * @param typeFactories Map of type factory registrations to copy into this builder.
+     * @param typeFactories Map of class factory registrations to copy into this builder.
      */
     internal fun populateTypeFactories(typeFactories: Map<KClass<*>, FixtureContext.() -> Any?>) {
         _typeFactories.putAll(typeFactories)
+    }
+
+    /**
+     * Populates the builder's exact type factory map with entries from an existing map.
+     *
+     * Used internally by [SomeConfig.toBuilder] to transfer exact type factory registrations.
+     *
+     * @param exactTypeFactories Map of exact type factory registrations to copy into this builder.
+     */
+    internal fun populateExactTypeFactories(exactTypeFactories: Map<KType, FixtureContext.() -> Any?>) {
+        _exactTypeFactories.putAll(exactTypeFactories)
     }
 
     /**
@@ -135,7 +191,8 @@ class SomeConfigBuilder {
         strategies = _strategies.toMap(),
         seed = seed,
         typeFactories = _typeFactories.toMap(),
-        propertyFactories = _propertyFactories.toMap()
+        propertyFactories = _propertyFactories.toMap(),
+        exactTypeFactories = _exactTypeFactories.toMap()
     )
 }
 

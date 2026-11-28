@@ -39,6 +39,7 @@ import dev.appoutlet.some.resolver.StringResolver
 import dev.appoutlet.some.resolver.ValueClassResolver
 import kotlin.random.Random
 import kotlin.reflect.KClass
+import kotlin.reflect.KType
 
 /**
  * Immutable configuration for fixture generation behavior.
@@ -49,14 +50,18 @@ import kotlin.reflect.KClass
  *
  * @param strategies Map of registered strategy instances.
  * @param seed Seed for reproducible random generation. When `null`, [Random.Default] is used.
- * @param typeFactories Custom type factories keyed by class.
+ * @param typeFactories Class factories keyed by [KClass]; they apply to every generic instantiation and nullable
+ * variant of the class.
  * @param propertyFactories Custom property factories keyed by class and property name.
+ * @param exactTypeFactories Exact type factories keyed by the complete [KType], including generic arguments and
+ * nullability. They take precedence over [typeFactories].
  */
 data class SomeConfig(
     val strategies: Map<KClass<out Strategy>, Strategy> = emptyMap(),
     val seed: Long? = null,
     val typeFactories: Map<KClass<*>, FixtureContext.() -> Any?> = emptyMap(),
     val propertyFactories: Map<Pair<KClass<*>, String>, FixtureContext.() -> Any?> = emptyMap(),
+    val exactTypeFactories: Map<KType, FixtureContext.() -> Any?> = emptyMap(),
 ) : StrategyProvider {
     private val strategyProvider: StrategyProvider = DefaultStrategyProvider(strategies)
     private val logger by logger()
@@ -83,6 +88,7 @@ data class SomeConfig(
         seed = this@SomeConfig.seed
         populateTypeFactories(this@SomeConfig.typeFactories)
         populatePropertyFactories(this@SomeConfig.propertyFactories)
+        populateExactTypeFactories(this@SomeConfig.exactTypeFactories)
     }
 
     /**
@@ -141,7 +147,7 @@ data class SomeConfig(
         val discoveredResolvers = createDiscoveredResolvers(strategyProvider, random)
 
         return listOf(
-            CustomFactoryResolver(strategyProvider, typeFactories, random),
+            CustomFactoryResolver(strategyProvider, typeFactories, random, exactTypeFactories),
             NullableResolver(strategyProvider, random),
         ) + discoveredResolvers + builtInResolvers + ClassResolver(strategyProvider, propertyFactories, random)
     }
