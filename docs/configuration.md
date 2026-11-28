@@ -55,6 +55,7 @@ The configuration DSL is intentionally small:
 | `seed = ...` | Reproduce the same generated values across runs |
 | `strategy(...)` | Override how a built-in type is generated |
 | `factory(...)` | Override generation for a class or an exact type |
+| `subType(...)` | Force a specific concrete subtype when a supertype is requested |
 | `property(...)` | Override generation for one constructor property |
 
 ## Per-Call Overrides
