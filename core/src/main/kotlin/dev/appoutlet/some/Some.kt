@@ -6,23 +6,43 @@ import dev.appoutlet.some.config.SomeConfigBuilder
 import dev.appoutlet.some.config.buildSomeConfig
 import dev.appoutlet.some.core.Resolver
 import dev.appoutlet.some.core.ResolverChain
+import dev.appoutlet.some.core.Resolvers
 import kotlin.random.Random
+import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
 /**
  * Fixture generator configured with a resolver chain and shared random source.
  *
  * Instances are created by [someSetup] and can be reused to generate multiple values with the same configuration.
+ * Reusing one instance also reuses its resolver set, so repeated generation does not rescan the resolver list
+ * for types that were already resolved.
  *
- * @param resolvers Ordered resolver list used to generate values.
+ * Instances are not thread-safe: they share a [Random] and a resolver set. Use one instance per thread for
+ * parallel generation.
+ *
+ * @param resolvers Resolver set used to generate values.
  * @param random Random source shared by resolvers created for this instance.
  * @param config Configuration used by this generator.
  */
-class Some(
-    val resolvers: List<Resolver>,
+class Some internal constructor(
+    val resolvers: Resolvers,
     val random: Random,
     val config: SomeConfig
 ) {
+    /**
+     * Creates a generator backed by a resolver set local to this instance.
+     *
+     * @param resolvers Ordered resolver list used to generate values.
+     * @param random Random source shared by resolvers created for this instance.
+     * @param config Configuration used by this generator.
+     */
+    constructor(
+        resolvers: List<Resolver>,
+        random: Random,
+        config: SomeConfig,
+    ) : this(Resolvers(resolvers), random, config)
+
     /**
      * Generates a fixture value of type [T] using this instance's configuration.
      *
@@ -30,11 +50,10 @@ class Some(
      * @return Generated value of type [T].
      */
     @Suppress("MemberNameEqualsClassName")
-    inline fun <reified T> some(): T {
-        val nullableStrategy = config[NullableStrategy::class]
-        val session = ResolverChain(resolvers, nullableStrategy)
-        return session.resolve(typeOf<T>()) as T
-    }
+    inline fun <reified T> some(): T = ResolverChain(
+        resolvers,
+        config[NullableStrategy::class]
+    ).resolve(typeOf<T>()) as T
 
     /**
      * Generates a fixture value of type [T].
@@ -50,6 +69,7 @@ class Some(
      * Generates a fixture value of type [T] with per-call configuration overrides.
      *
      * Overrides are applied to a copy of this instance's configuration and do not mutate the original [Some].
+     * The resulting generator has its own resolver set because it uses a freshly built resolver list.
      *
      * @param T Type to generate.
      * @param config Configuration overrides for this call.
@@ -64,7 +84,7 @@ class Some(
 /**
  * Creates a reusable [Some] generator.
  *
- * Use this when multiple fixtures should share the same configuration and random source.
+ * Use this when multiple fixtures should share the same configuration, random source, and resolver set.
  *
  * @param config Configuration applied to the created generator.
  * @return A configured [Some] instance.
@@ -72,7 +92,7 @@ class Some(
 fun someSetup(config: SomeConfigBuilder.() -> Unit = {}): Some {
     val someConfig = buildSomeConfig(config)
     val random = someConfig.buildRandom()
-    return Some(someConfig.buildResolvers(random), random, someConfig)
+    return Some(Resolvers(someConfig.buildResolvers(random)), random, someConfig)
 }
 
 /**
@@ -81,9 +101,23 @@ fun someSetup(config: SomeConfigBuilder.() -> Unit = {}): Some {
 val defaultConfig: SomeConfig by lazy { SomeConfig() }
 
 /**
- * Lazily-created default resolver chain used by top-level [some].
+ * Resolver set shared by all top-level [some] calls.
+ *
+ * The default configuration is immutable and unique, so the resolver set can live for the process lifetime.
  */
-val defaultResolvers: List<Resolver> by lazy { defaultConfig.buildResolvers() }
+private val defaultResolvers: Resolvers by lazy { Resolvers(defaultConfig.buildResolvers()) }
+
+/**
+ * Resolves [type] with the default configuration, reusing the shared default resolver set.
+ *
+ * Exposed for the public inline [some] so it can reach the resolver set without widening the public API.
+ *
+ * @param type Type to generate.
+ * @return A generated value of [type].
+ */
+@PublishedApi
+internal fun someDefault(type: KType): Any? =
+    ResolverChain(defaultResolvers, defaultConfig[NullableStrategy::class]).resolve(type)
 
 /**
  * Generates a fixture value using the default configuration.
@@ -91,11 +125,7 @@ val defaultResolvers: List<Resolver> by lazy { defaultConfig.buildResolvers() }
  * @param T Type to generate.
  * @return Generated value of type [T].
  */
-inline fun <reified T> some(): T {
-    val nullableStrategy = defaultConfig[NullableStrategy::class]
-    val session = ResolverChain(defaultResolvers, nullableStrategy)
-    return session.resolve(typeOf<T>()) as T
-}
+inline fun <reified T> some(): T = someDefault(typeOf<T>()) as T
 
 /**
  * Generates a fixture value using one-off configuration overrides.
