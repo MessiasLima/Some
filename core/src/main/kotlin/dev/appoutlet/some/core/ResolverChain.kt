@@ -10,25 +10,33 @@ import kotlin.reflect.full.withNullability
  * Resolution session that manages the type resolution chain and tracks circular dependencies.
  *
  * This class maintains a mutable stack of types currently being resolved to detect circular references.
- * Each call to `some()` creates a new instance of this session to ensure thread safety.
+ * Each call to `some()` creates a new instance of this session, so the stack is never shared between resolutions.
+ * Resolver selection is cached in [Resolvers], which can be shared by every session created for the same
+ * resolver configuration.
  *
- * @param resolvers Ordered resolver list. The first resolver that supports a type is used.
+ * @param resolvers Resolver set that provides the ordered resolver list and cached type matches.
  * @param nullableStrategy Strategy used when a circular reference is detected for a nullable type.
  */
 class ResolverChain(
-    val resolvers: List<Resolver>,
+    private val resolvers: Resolvers,
     nullableStrategy: NullableStrategy?,
 ) {
+    /**
+     * Creates a session backed by a [Resolvers] instance local to this chain.
+     *
+     * Use this when the chain owns its resolver list. To share resolver selection across sessions, create one
+     * [Resolvers] and pass it to the primary constructor.
+     *
+     * @param resolvers Ordered resolver list. The first resolver that supports a type is used.
+     * @param nullableStrategy Strategy used when a circular reference is detected for a nullable type.
+     */
+    constructor(
+        resolvers: List<Resolver>,
+        nullableStrategy: NullableStrategy?,
+    ) : this(Resolvers(resolvers), nullableStrategy)
+
     private val nullableStrategy = nullableStrategy ?: NullableStrategy.default
     private val resolutionStack = mutableListOf<KType>()
-
-    /**
-     * Maps each requested [KType] to the first resolver that supports it, or to `null` when no resolver does.
-     *
-     * The cache is scoped to this chain, and therefore to the resolver configuration the chain was created for.
-     * Resolver lookups are assumed to be stable for the chain's lifetime, so the same type is never scanned twice.
-     */
-    private val resolverCache = mutableMapOf<KType, Resolver?>()
 
     /**
      * Returns an immutable snapshot of the current resolution stack.
@@ -73,14 +81,7 @@ class ResolverChain(
      * @param type Type whose resolver should be selected.
      * @return The first matching resolver, or `null` when none supports [type].
      */
-    private fun findResolver(type: KType): Resolver? {
-        if (resolverCache.containsKey(type)) {
-            return resolverCache[type]
-        }
-
-        return resolvers.firstOrNull { it.canResolve(type) }
-            .also { resolverCache[type] = it }
-    }
+    private fun findResolver(type: KType): Resolver? = resolvers.find(type)
 
     /**
      * Returns whether [type] would repeat a type already on the resolution stack.
