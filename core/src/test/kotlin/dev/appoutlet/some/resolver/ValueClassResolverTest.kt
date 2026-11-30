@@ -1,10 +1,10 @@
 package dev.appoutlet.some.resolver
 
-import dev.appoutlet.some.core.ResolverChain
 import dev.appoutlet.some.test.defaultTestChain
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import kotlin.reflect.typeOf
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,6 +22,11 @@ value class Email(val value: String)
 value class Score(val points: Long)
 
 class ValueClassResolverTest {
+    @BeforeTest
+    fun clearValueClassInfoCache() {
+        ValueClassInfoCache.clear()
+    }
+
     @Test
     fun `ValueClassResolver generates value class instances`() {
         val resolver = ValueClassResolver()
@@ -91,7 +96,7 @@ class ValueClassResolverTest {
         resolver.resolve(typeOf<UserId>(), defaultTestChain)
         resolver.resolve(typeOf<UserId>(), defaultTestChain)
 
-        assertEquals(1, resolver.cachedValueClassCount)
+        assertEquals(1, ValueClassInfoCache.size)
     }
 
     @Test
@@ -101,7 +106,7 @@ class ValueClassResolverTest {
         resolver.resolve(typeOf<UserId>(), defaultTestChain)
         resolver.resolve(typeOf<Email>(), defaultTestChain)
 
-        assertEquals(2, resolver.cachedValueClassCount)
+        assertEquals(2, ValueClassInfoCache.size)
     }
 
     @Test
