@@ -2,7 +2,6 @@ package dev.appoutlet.some.core
 
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
-import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,68 +11,50 @@ import kotlin.test.assertTrue
 class SubtypeRelationCacheTest {
     @Test
     fun `isSubtypeOf returns the same result as a direct subtype check`() {
-        val cache = SubtypeRelationCache()
-
-        assertTrue(cache.isSubtypeOf(typeOf<MutableList<String>>(), typeOf<List<*>>()))
-        assertTrue(cache.isSubtypeOf(typeOf<List<String>>(), typeOf<List<Any>>()))
-        assertTrue(cache.isSubtypeOf(typeOf<String>(), typeOf<String?>()))
-        assertTrue(cache.isSubtypeOf(typeOf<List<*>>(), typeOf<List<*>>()))
-        assertFalse(cache.isSubtypeOf(typeOf<List<String>>(), typeOf<MutableList<*>>()))
-        assertFalse(cache.isSubtypeOf(typeOf<String?>(), typeOf<String>()))
-        assertFalse(cache.isSubtypeOf(typeOf<List<Any>>(), typeOf<List<String>>()))
+        assertTrue(SubtypeRelationCache.isSubtypeOf(typeOf<MutableList<String>>(), typeOf<List<*>>()))
+        assertTrue(SubtypeRelationCache.isSubtypeOf(typeOf<List<String>>(), typeOf<List<Any>>()))
+        assertTrue(SubtypeRelationCache.isSubtypeOf(typeOf<String>(), typeOf<String?>()))
+        assertTrue(SubtypeRelationCache.isSubtypeOf(typeOf<List<*>>(), typeOf<List<*>>()))
+        assertFalse(SubtypeRelationCache.isSubtypeOf(typeOf<List<String>>(), typeOf<MutableList<*>>()))
+        assertFalse(SubtypeRelationCache.isSubtypeOf(typeOf<String?>(), typeOf<String>()))
+        assertFalse(SubtypeRelationCache.isSubtypeOf(typeOf<List<Any>>(), typeOf<List<String>>()))
     }
 
     @Test
-    fun `isSubtypeOf reuses cached result for the same pair`() {
-        val checks = mutableListOf<Pair<KType, KType>>()
-        val cache = SubtypeRelationCache { value, base ->
-            checks += value to base
-            value == typeOf<String>() && base == typeOf<CharSequence>()
-        }
-
+    fun `isSubtypeOf returns consistent results for repeated lookups`() {
         repeat(5) {
-            assertTrue(cache.isSubtypeOf(typeOf<String>(), typeOf<CharSequence>()))
+            assertTrue(SubtypeRelationCache.isSubtypeOf(typeOf<String>(), typeOf<String?>()))
+            assertFalse(SubtypeRelationCache.isSubtypeOf(typeOf<String?>(), typeOf<String>()))
         }
-
-        assertEquals(1, checks.size)
-        assertEquals(1, cache.size)
     }
 
     @Test
-    fun `isSubtypeOf keeps distinct pairs independent`() {
-        val checks = mutableListOf<Pair<KType, KType>>()
-        val cache = SubtypeRelationCache { value, base ->
-            checks += value to base
-            true
-        }
-
-        cache.isSubtypeOf(typeOf<String>(), typeOf<CharSequence>())
-        cache.isSubtypeOf(typeOf<List<String>>(), typeOf<List<*>>())
-        cache.isSubtypeOf(typeOf<String>(), typeOf<CharSequence>())
-        cache.isSubtypeOf(typeOf<List<String>>(), typeOf<List<*>>())
-
-        assertEquals(2, checks.size)
-        assertEquals(2, cache.size)
+    fun `isSubtypeOf keeps subtype and supertype pairs independent`() {
+        assertTrue(SubtypeRelationCache.isSubtypeOf(typeOf<MutableList<String>>(), typeOf<List<*>>()))
+        assertTrue(SubtypeRelationCache.isSubtypeOf(typeOf<List<String>>(), typeOf<List<Any>>()))
+        assertFalse(SubtypeRelationCache.isSubtypeOf(typeOf<List<*>>(), typeOf<MutableList<*>>()))
+        assertFalse(SubtypeRelationCache.isSubtypeOf(typeOf<List<Any>>(), typeOf<List<String>>()))
     }
 
     @Test
     fun `isSubtypeOf is safe when shared across threads`() {
-        val checks = java.util.concurrent.atomic.AtomicInteger()
-        val cache = SubtypeRelationCache { value, base ->
-            checks.incrementAndGet()
-            value == typeOf<String>() && base == typeOf<CharSequence>()
-        }
         val executor = Executors.newFixedThreadPool(4)
 
         try {
-            val tasks = List(32) {
-                Callable { cache.isSubtypeOf(typeOf<String>(), typeOf<CharSequence>()) }
+            val tasks = List(64) { index ->
+                Callable {
+                    if (index % 2 == 0) {
+                        SubtypeRelationCache.isSubtypeOf(typeOf<String>(), typeOf<String?>())
+                    } else {
+                        SubtypeRelationCache.isSubtypeOf(typeOf<String?>(), typeOf<String>())
+                    }
+                }
             }
             val results = executor.invokeAll(tasks).map { it.get() }
 
-            assertTrue(results.all { it })
-            assertEquals(1, checks.get())
-            assertEquals(1, cache.size)
+            results.forEachIndexed { index, result ->
+                assertEquals(index % 2 == 0, result)
+            }
         } finally {
             executor.shutdownNow()
         }

@@ -5,55 +5,60 @@ import kotlin.reflect.KClass
 import kotlin.reflect.full.isSubclassOf
 
 /**
- * Caches the result of [KClass.isSubclassOf] lookups.
+ * Process-wide cache for [KClass.isSubclassOf] results.
  *
- * Class hierarchies are fixed after class loading, so the result of a subclass check for the same
- * subclass/superclass pair never changes. The cache is backed by a [ConcurrentHashMap], making it safe to
- * share between resolver instances and across threads.
+ * Class hierarchies are fixed after class loading, so the result of a subclass check never changes for a given
+ * subclass/superclass pair. Memoizing those results avoids repeating the reflection traversal that
+ * [KClass.isSubclassOf] performs over `KClass.supertypes` on every resolver check.
  *
- * @param relationCheck Performs the actual subclass check. Exposed for tests that need to observe cache hits.
+ * The cache is backed by a [ConcurrentHashMap] and is safe to use from multiple threads, which is required because
+ * resolver instances created for the default configuration are shared across top-level `some` calls.
+ *
+ * Entries live for the process lifetime, so the cache size is bounded by the number of distinct class pairs a
+ * process actually resolves.
  */
-internal class SubclassRelationCache(
-    private val relationCheck: (subclass: KClass<*>, superclass: KClass<*>) -> Boolean = { subclass, superclass ->
-        subclass.isSubclassOf(superclass)
-    },
-) {
+internal object SubclassRelationCache {
     private val relations = ConcurrentHashMap<Relation, Boolean>()
 
     /**
-     * Returns whether [subclass] is a subclass of [superclass], reusing a cached result when available.
+     * Returns whether [subclass] is the same class as, or a subclass of, [superclass].
+     *
+     * The first lookup for a pair computes the relation with [KClass.isSubclassOf] and stores it; later lookups
+     * reuse the stored value without recomputing. Results match [KClass.isSubclassOf] exactly, including
+     * self-relations and interface supertypes.
+     *
+     * @param subclass Class to check.
+     * @param superclass Base class or interface to check against.
+     * @return `true` when [subclass] is [superclass] or a subclass of it, `false` otherwise.
      */
     fun isSubclassOf(subclass: KClass<*>, superclass: KClass<*>): Boolean {
         return relations.computeIfAbsent(Relation(subclass, superclass)) {
-            relationCheck(subclass, superclass)
+            subclass.isSubclassOf(superclass)
         }
     }
 
     /**
-     * Number of cached subclass relations. Intended for tests.
+     * Key identifying a cached subclass/superclass relation.
+     *
+     * @param subclass Class being checked.
+     * @param superclass Base class or interface it was checked against.
      */
-    internal val size: Int
-        get() = relations.size
-
     private data class Relation(
         val subclass: KClass<*>,
         val superclass: KClass<*>,
     )
-
-    internal companion object {
-        /**
-         * Process-wide cache used by [isSubclassOfCached].
-         */
-        val shared = SubclassRelationCache()
-    }
 }
 
 /**
- * Returns whether this class is a subclass of [base], using the shared [SubclassRelationCache].
+ * Returns whether this class is the same class as, or a subclass of, [base], reusing
+ * [SubclassRelationCache] results.
  *
- * Prefer this helper over importing `kotlin.reflect.full.isSubclassOf` directly so repeated subclass checks
- * across resolvers reuse cached results.
+ * Prefer this helper over importing `kotlin.reflect.full.isSubclassOf` directly so repeated checks across
+ * resolvers reuse cached results. The shared detekt configuration flags direct imports of that function.
+ *
+ * @param base Base class or interface to check against.
+ * @return `true` when this class is [base] or a subclass of it, `false` otherwise.
  */
 internal fun KClass<*>.isSubclassOfCached(base: KClass<*>): Boolean {
-    return SubclassRelationCache.shared.isSubclassOf(this, base)
+    return SubclassRelationCache.isSubclassOf(this, base)
 }
