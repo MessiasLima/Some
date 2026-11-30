@@ -608,7 +608,6 @@ style:
         reason: 'Use KClass<*>.isSubclassOfCached so repeated subclass checks are cached.'
     excludes:
       - '**/SubclassRelationCache.kt'
-    autoCorrect: true
   ForbiddenMethodCall:
     active: false
     methods:
