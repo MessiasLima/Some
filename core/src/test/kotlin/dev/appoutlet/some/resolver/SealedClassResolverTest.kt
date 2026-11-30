@@ -1,5 +1,6 @@
 package dev.appoutlet.some.resolver
 
+import dev.appoutlet.some.config.buildSomeConfig
 import dev.appoutlet.some.core.ResolverChain
 import dev.appoutlet.some.test.defaultTestChain
 import java.util.concurrent.Callable
@@ -9,6 +10,7 @@ import kotlin.reflect.typeOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 sealed class TestPaymentMethod {
@@ -63,13 +65,14 @@ class SealedClassResolverTest {
     }
 
     @Test
-    fun `SealedClassResolver caches leaf subclasses per sealed class`() {
+    fun `SealedClassResolver reuses cached leaf subclasses`() {
         val resolver = SealedClassResolver(Random.Default)
 
         resolver.resolve(typeOf<TestPaymentMethod>(), defaultTestChain)
+        val cachedLeaves = SealedClassResolverCache.leafSubclassesFor(TestPaymentMethod::class)
         resolver.resolve(typeOf<TestPaymentMethod>(), defaultTestChain)
 
-        assertEquals(1, resolver.cachedSealedCount)
+        assertSame(cachedLeaves, SealedClassResolverCache.leafSubclassesFor(TestPaymentMethod::class))
     }
 
     @Test
@@ -79,7 +82,14 @@ class SealedClassResolverTest {
         resolver.resolve(typeOf<TestPaymentMethod>(), defaultTestChain)
         resolver.resolve(typeOf<UiState>(), defaultTestChain)
 
-        assertEquals(2, resolver.cachedSealedCount)
+        assertEquals(
+            setOf(TestPaymentMethod.Card::class, TestPaymentMethod.Cash::class),
+            SealedClassResolverCache.leafSubclassesFor(TestPaymentMethod::class).toSet(),
+        )
+        assertEquals(
+            setOf(UiState.Idle::class, UiState.Loading::class, UiState.Success::class, UiState.Failure::class),
+            SealedClassResolverCache.leafSubclassesFor(UiState::class).toSet(),
+        )
     }
 
     @Test
@@ -101,17 +111,19 @@ class SealedClassResolverTest {
     fun `SealedClassResolver cache is safe when shared across threads`() {
         val resolver = SealedClassResolver(Random.Default)
         val executor = Executors.newFixedThreadPool(4)
+        val resolvers = buildSomeConfig().buildResolvers()
 
         try {
             val tasks = List(32) {
                 Callable {
-                    resolver.resolve(typeOf<UiState>(), ResolverChain(defaultTestChain.resolvers, null))
+                    resolver.resolve(typeOf<UiState>(), ResolverChain(resolvers, null))
                 }
             }
             val results = executor.invokeAll(tasks).map { it.get() }
 
             assertTrue(results.all { it is UiState })
-            assertEquals(1, resolver.cachedSealedCount)
+            val cachedLeaves = SealedClassResolverCache.leafSubclassesFor(UiState::class)
+            assertSame(cachedLeaves, SealedClassResolverCache.leafSubclassesFor(UiState::class))
         } finally {
             executor.shutdownNow()
         }
