@@ -4,8 +4,13 @@ import dev.appoutlet.some.core.Resolver
 import dev.appoutlet.some.core.ResolverChain
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
-import kotlin.reflect.full.primaryConstructor
 
+/**
+ * Resolves value classes by generating their underlying value and invoking the primary constructor.
+ *
+ * Value class constructor information is cached process-wide by [ValueClassInfoCache]. The underlying value is still
+ * resolved through the chain on every call.
+ */
 class ValueClassResolver : Resolver {
     override fun canResolve(type: KType): Boolean {
         val kClass = type.classifier as? KClass<*> ?: return false
@@ -14,14 +19,12 @@ class ValueClassResolver : Resolver {
 
     override fun resolve(type: KType, chain: ResolverChain): Any {
         val kClass = type.classifier as KClass<*>
-        val constructor = kClass.primaryConstructor
-            ?: error("Value class ${kClass.simpleName} has no primary constructor")
+        val info = ValueClassInfoCache.infoFor(kClass)
 
-        val parameter = constructor.parameters.firstOrNull()
-            ?: error("Value class ${kClass.simpleName} has no constructor parameters")
+        val resolvedValue = chain.resolve(info.parameterType)
 
-        val resolvedValue = chain.resolve(parameter.type)
-
-        return constructor.call(resolvedValue)
+        return requireNotNull(info.constructor.call(resolvedValue)) {
+            "Value class constructor returned null for ${kClass.simpleName}"
+        }
     }
 }

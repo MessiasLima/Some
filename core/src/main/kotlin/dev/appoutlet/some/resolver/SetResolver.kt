@@ -5,11 +5,11 @@ import dev.appoutlet.some.core.Resolver
 import dev.appoutlet.some.core.ResolverChain
 import dev.appoutlet.some.core.StrategyProvider
 import dev.appoutlet.some.core.get
+import dev.appoutlet.some.core.isSubclassOfCached
+import dev.appoutlet.some.core.isSubtypeOfCached
 import kotlin.random.Random
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
-import kotlin.reflect.full.isSubclassOf
-import kotlin.reflect.full.isSubtypeOf
 import kotlin.reflect.typeOf
 
 /**
@@ -26,7 +26,7 @@ class SetResolver(
 
     override fun canResolve(type: KType): Boolean {
         val kClass = type.classifier as? KClass<*> ?: return false
-        return kClass.isSubclassOf(Set::class)
+        return kClass.isSubclassOfCached(Set::class)
     }
 
     override fun resolve(type: KType, chain: ResolverChain): Any {
@@ -38,7 +38,7 @@ class SetResolver(
             collectionStrategy.sizeRange.last + 1
         )
 
-        val isMutable = type.isSubtypeOf(typeOf<MutableSet<*>>())
+        val isMutable = type.isSubtypeOfCached(typeOf<MutableSet<*>>())
 
         val elements = (1..size).map { chain.resolve(elementType) }
 
