@@ -26,8 +26,10 @@ import kotlin.reflect.jvm.isAccessible
  * [KClass] with at least one constructor (primary or secondary), is not abstract, and is not one of the
  * built-in scalar or collection types handled by earlier resolvers in the chain.
  *
- * Constructors are tried in declaration order. The first constructor whose arguments can be fully resolved
- * wins. If all constructors fail, a [SomeInstantiationException] is thrown summarizing each failure.
+ * Constructors are tried in declaration order, except for the constructor that already succeeded for the same
+ * [KType], which is tried first. The first constructor whose arguments can be fully resolved wins and is cached
+ * process-wide by [ClassResolverCache]. If all constructors fail, a [SomeInstantiationException] is thrown
+ * summarizing each failure.
  *
  * [SomeCircularReferenceException] is never caught by this resolver; it always propagates so callers receive
  * accurate circular-reference diagnostics.
@@ -51,7 +53,6 @@ class ClassResolver(
 ) : Resolver {
     private val logger by logger()
     private val defaultValueStrategy = strategyProvider.get<DefaultValueStrategy>() ?: DefaultValueStrategy.default
-    private val classResolverCache = ClassResolverCache()
 
     /**
      * Returns whether [type] can be instantiated by this resolver.
@@ -67,7 +68,7 @@ class ClassResolver(
         val kClass = type.classifier as? KClass<*> ?: return false
 
         return when {
-            classResolverCache.constructorsFor(kClass).isEmpty() -> false
+            type.constructors.isEmpty() -> false
 
             Modifier.isAbstract(kClass.java.modifiers) -> false
 
@@ -111,11 +112,14 @@ class ClassResolver(
         val kClass = type.classifier as KClass<*>
         val failures = mutableListOf<String>()
 
-        for (constructor in classResolverCache.constructorsFor(kClass)) {
+        for (constructor in type.constructorsInPreferenceOrder()) {
             try {
                 constructor.isAccessible = true
-                val result = tryConstructor(constructor, kClass, type, chain)
-                return requireNotNull(result) { "Constructor returned null" }
+                val result = requireNotNull(tryConstructor(constructor, kClass, type, chain)) {
+                    "Constructor returned null"
+                }
+                type.validConstructor = constructor
+                return result
             } catch (e: SomeCircularReferenceException) {
                 throw e
             } catch (e: Exception) {
@@ -131,10 +135,16 @@ class ClassResolver(
     }
 
     /**
-     * Number of classes with cached constructor metadata. Intended for tests.
+     * Returns the constructors to attempt for [type], trying the cached valid constructor first.
+     *
+     * Caching the last successful constructor avoids repeating the failed attempts of earlier constructors on
+     * subsequent resolutions. The remaining constructors keep declaration order and stay available as a fallback,
+     * so contexts with different property factories or strategies still resolve.
      */
-    internal val cachedClassCount: Int
-        get() = classResolverCache.size
+    private fun KType.constructorsInPreferenceOrder(): List<KFunction<*>> {
+        val cachedConstructor = validConstructor ?: return constructors
+        return listOf(cachedConstructor) + constructors.filterNot { it === cachedConstructor }
+    }
 
     private fun tryConstructor(
         constructor: KFunction<*>,

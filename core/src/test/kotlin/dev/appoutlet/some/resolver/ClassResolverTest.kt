@@ -7,6 +7,7 @@ import dev.appoutlet.some.test.defaultTestChain
 import java.math.BigInteger
 import kotlin.random.Random
 import kotlin.reflect.typeOf
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -65,6 +66,11 @@ class ClassResolverTest {
         random = Random.Default
     )
 
+    @BeforeTest
+    fun clearCache() {
+        ClassResolverCache.clear()
+    }
+
     @Test
     fun `ClassResolver resolves data class with primary constructor`() {
         val result = resolver.resolve(typeOf<SimpleDataClass>(), defaultTestChain)
@@ -121,7 +127,7 @@ class ClassResolverTest {
         resolver.resolve(typeOf<SimpleDataClass>(), defaultTestChain)
         resolver.resolve(typeOf<SimpleDataClass>(), defaultTestChain)
 
-        assertEquals(1, resolver.cachedClassCount)
+        assertEquals(1, ClassResolverCache.size)
     }
 
     @Test
@@ -131,7 +137,38 @@ class ClassResolverTest {
 
         assertTrue(stringWrapper.value.isNotEmpty())
         assertTrue(intWrapper.value is Int)
-        assertEquals(1, resolver.cachedClassCount)
+        assertEquals(1, ClassResolverCache.size)
+    }
+
+    @Test
+    fun `ClassResolver caches the valid constructor after a successful resolution`() {
+        resolver.resolve(typeOf<FallbackClass>(), defaultTestChain)
+
+        val validConstructor = typeOf<FallbackClass>().validConstructor
+        assertNotNull(validConstructor)
+        assertEquals(1, validConstructor.parameters.size)
+        assertEquals(1, ClassResolverCache.validConstructorCount)
+    }
+
+    @Test
+    fun `ClassResolver keeps valid constructors per generic instantiation`() {
+        resolver.resolve(typeOf<Wrapper<String>>(), defaultTestChain)
+        resolver.resolve(typeOf<Wrapper<Int>>(), defaultTestChain)
+
+        assertNotNull(typeOf<Wrapper<String>>().validConstructor)
+        assertNotNull(typeOf<Wrapper<Int>>().validConstructor)
+        assertEquals(1, ClassResolverCache.size)
+        assertEquals(2, ClassResolverCache.validConstructorCount)
+    }
+
+    @Test
+    fun `ClassResolver falls back when the cached constructor fails`() {
+        typeOf<FallbackClass>().validConstructor = FallbackClass::class.constructors.first()
+
+        val result = resolver.resolve(typeOf<FallbackClass>(), defaultTestChain)
+
+        assertTrue(result is FallbackClass)
+        assertEquals(1, typeOf<FallbackClass>().validConstructor?.parameters?.size)
     }
 
     @Test
