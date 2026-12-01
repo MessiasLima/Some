@@ -2,7 +2,6 @@ package dev.appoutlet.some.config
 
 import dev.appoutlet.some.core.FixtureContext
 import dev.appoutlet.some.core.Resolver
-import dev.appoutlet.some.core.ResolverProvider
 import dev.appoutlet.some.core.StrategyProvider
 import dev.appoutlet.some.logging.logger
 import dev.appoutlet.some.resolver.ArrayResolver
@@ -38,7 +37,6 @@ import dev.appoutlet.some.resolver.SetResolver
 import dev.appoutlet.some.resolver.ShortResolver
 import dev.appoutlet.some.resolver.StringResolver
 import dev.appoutlet.some.resolver.ValueClassResolver
-import java.util.ServiceLoader
 import kotlin.random.Random
 import kotlin.reflect.KClass
 
@@ -140,7 +138,7 @@ data class SomeConfig(
             ArrayResolver(strategyProvider, random),
         )
 
-        val discoveredResolvers = discoverResolvers(strategyProvider, random)
+        val discoveredResolvers = createDiscoveredResolvers(strategyProvider, random)
 
         return listOf(
             CustomFactoryResolver(strategyProvider, typeFactories, random),
@@ -149,33 +147,21 @@ data class SomeConfig(
     }
 
     /**
-     * Discovers additional [Resolver]s from third-party libraries via [java.util.ServiceLoader].
+     * Creates resolvers from the process-wide provider cache in [ResolverProviderCache].
      *
-     * Failures during discovery or provider instantiation are swallowed so the library always falls back to the
-     * built-in resolver chain.
+     * Providers are discovered once per process, but their `createResolvers` method is invoked on every call so
+     * resolvers receive the current [strategyProvider] and [random].
      *
      * @param strategyProvider Provider of all configured generation strategies.
      * @param random Random source shared by discovered resolvers.
-     * @return Ordered list of discovered resolvers, or an empty list if discovery fails.
+     * @return Ordered list of resolvers contributed by the cached providers.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun discoverResolvers(
+    private fun createDiscoveredResolvers(
         strategyProvider: StrategyProvider,
         random: Random,
     ): List<Resolver> {
-        val loader = ServiceLoader.load(ResolverProvider::class.java)
-        val providers = mutableListOf<ResolverProvider>()
-        val iterator = loader.iterator()
-
-        while (iterator.hasNext()) {
-            try {
-                providers.add(iterator.next())
-            } catch (e: Throwable) {
-                logger.w(e) { "Failed to load a TypeResolverProvider implementation" }
-            }
-        }
-
-        return providers.flatMap { provider ->
+        return ResolverProviderCache.providers.flatMap { provider ->
             try {
                 provider.createResolvers(strategyProvider, random)
             } catch (e: Throwable) {

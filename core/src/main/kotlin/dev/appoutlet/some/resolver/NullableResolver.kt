@@ -7,7 +7,6 @@ import dev.appoutlet.some.core.StrategyProvider
 import dev.appoutlet.some.core.get
 import kotlin.random.Random
 import kotlin.reflect.KType
-import kotlin.reflect.full.createType
 
 /**
  * Resolves nullable Kotlin types according to the configured [NullableStrategy].
@@ -62,14 +61,7 @@ class NullableResolver(
         type: KType,
         chain: ResolverChain
     ): Any? {
-        val nonNullType = createNonNullType(type)
+        val nonNullType = NonNullTypeCache.nonNullTypeFor(type)
         return chain.resolve(nonNullType)
-    }
-
-    /**
-     * Creates a copy of [type] with the nullable marker removed.
-     */
-    private fun createNonNullType(type: KType): KType {
-        return type.classifier?.createType(type.arguments, false) ?: type
     }
 }

@@ -86,10 +86,8 @@ class ResolverChainTest {
     fun `resolve keeps circular reference behavior and stack cleanup when cache is hit`() {
         val config = SomeConfig()
         val checks = mutableListOf<KType>()
-        val chain = ResolverChain(
-            config.buildResolvers().map { CountingResolver(it, checks) },
-            config[NullableStrategy::class],
-        )
+        val lookup = Resolvers(config.buildResolvers().map { CountingResolver(it, checks) })
+        val chain = ResolverChain(lookup, config[NullableStrategy::class])
 
         val first = assertIs<Node>(chain.resolve(typeOf<Node>()))
         val checksAfterFirst = checks.toList()
@@ -154,6 +152,42 @@ class ResolverChainTest {
         assertEquals("snapshot", result.value)
         assertEquals(listOf(typeOf<SnapshotType>()), capturedStack)
         assertTrue(chain.stack.isEmpty())
+    }
+
+    @Test
+    fun `resolve reuses a shared lookup across chains`() {
+        val resolver = RecordingResolver(value = { "resolved" })
+        val resolvers = listOf(resolver)
+        val lookup = Resolvers(resolvers)
+        val firstChain = ResolverChain(lookup, null)
+        val secondChain = ResolverChain(lookup, null)
+
+        assertEquals("resolved", firstChain.resolve(typeOf<String>()))
+        assertEquals("resolved", secondChain.resolve(typeOf<String>()))
+
+        assertEquals(listOf(typeOf<String>()), resolver.checkedTypes)
+        assertEquals(2, resolver.resolveCount)
+    }
+
+    @Test
+    fun `resolve keeps circular reference behavior when lookup is shared`() {
+        val config = SomeConfig()
+        val checks = mutableListOf<KType>()
+        val resolvers = config.buildResolvers().map { CountingResolver(it, checks) }
+        val lookup = Resolvers(resolvers)
+        val firstChain = ResolverChain(lookup, config[NullableStrategy::class])
+
+        val first = assertIs<Node>(firstChain.resolve(typeOf<Node>()))
+        val checksAfterFirst = checks.toList()
+
+        val secondChain = ResolverChain(lookup, config[NullableStrategy::class])
+        val second = assertIs<Node>(secondChain.resolve(typeOf<Node>()))
+
+        assertNull(first.next)
+        assertNull(second.next)
+        assertEquals(checksAfterFirst, checks)
+        assertTrue(firstChain.stack.isEmpty())
+        assertTrue(secondChain.stack.isEmpty())
     }
 
     @Test
