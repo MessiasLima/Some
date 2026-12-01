@@ -35,6 +35,52 @@ class CustomTypeFactoryIntegrationTest {
     }
 
     @Test
+    fun `class factory and reified factory both work for the same class`() {
+        data class Simple(val text: String)
+
+        val classFactory = someSetup {
+            factory(Simple::class) { Simple("class-factory") }
+        }
+        val reifiedFactory = someSetup {
+            factory<Simple> { Simple("reified-factory") }
+        }
+
+        assertEquals("class-factory", classFactory.some<Simple>().text)
+        assertEquals("class-factory", classFactory.some<Simple?>()?.text)
+        assertEquals("reified-factory", reifiedFactory.some<Simple>().text)
+        assertEquals("reified-factory", reifiedFactory.some<Simple?>()?.text)
+    }
+
+    @Test
+    fun `class factory and reified factory both work for a generic class`() {
+        val classFactory = someSetup {
+            factory(List::class) { listOf("class-factory") }
+        }
+        val reifiedFactory = someSetup {
+            factory<List<Int>> { listOf(1) }
+        }
+
+        assertEquals(listOf("class-factory"), classFactory.some<List<String>>())
+        assertEquals(listOf("class-factory"), classFactory.some<List<Int>>() as List<*>)
+        assertEquals(listOf(1), reifiedFactory.some<List<Int>>())
+        assertNotEquals<List<Any>>(listOf(1), reifiedFactory.some<List<String>>())
+    }
+
+    @Test
+    fun `both registration forms can be used in the same setup`() {
+        data class Simple(val text: String, val numbers: List<Int>)
+
+        val customSome = someSetup {
+            factory(String::class) { "class-factory" }
+            factory<List<Int>> { listOf(7) }
+        }
+
+        val result = customSome.some<Simple>()
+        assertEquals("class-factory", result.text)
+        assertEquals(listOf(7), result.numbers)
+    }
+
+    @Test
     fun `type factory applies to a nullable request through the non-null fallback`() {
         val customSome = someSetup {
             factory<List<Number>> { listOf<Number>(1, 2) }
@@ -54,7 +100,7 @@ class CustomTypeFactoryIntegrationTest {
     }
 
     @Test
-    fun `exact type factory applies to a generic data class property`() {
+    fun `exact type registration applies to a generic data class property`() {
         val customSome = someSetup {
             factory<List<Int>> { listOf(42) }
         }

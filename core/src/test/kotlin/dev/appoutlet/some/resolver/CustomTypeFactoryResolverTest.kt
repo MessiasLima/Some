@@ -4,7 +4,6 @@ import dev.appoutlet.some.config.DefaultStrategyProvider
 import dev.appoutlet.some.core.FixtureContext
 import dev.appoutlet.some.test.defaultTestChain
 import kotlin.random.Random
-import kotlin.reflect.KClass
 import kotlin.reflect.KType
 import kotlin.reflect.KTypeProjection
 import kotlin.reflect.full.createType
@@ -18,14 +17,14 @@ import kotlin.test.assertTrue
 
 data class CustomFactoryClass(val value: String)
 
-private class ExactFactoryTypeParameterContainer<T>
+private class TypeParameterContainer<T>
 
 class CustomTypeFactoryResolverTest {
     @Test
     fun `CustomTypeFactoryResolver canResolve detects registered types`() {
         val resolver = CustomFactoryResolver(
             DefaultStrategyProvider(),
-            mapOf(CustomFactoryClass::class to { CustomFactoryClass("test") }),
+            mapOf(typeOf<CustomFactoryClass>() to { CustomFactoryClass("test") }),
             Random.Default
         )
         assertTrue(resolver.canResolve(typeOf<CustomFactoryClass>()))
@@ -35,7 +34,7 @@ class CustomTypeFactoryResolverTest {
     fun `CustomTypeFactoryResolver canResolve rejects unregistered types`() {
         val resolver = CustomFactoryResolver(
             DefaultStrategyProvider(),
-            mapOf(CustomFactoryClass::class to { CustomFactoryClass("test") }),
+            mapOf(typeOf<CustomFactoryClass>() to { CustomFactoryClass("test") }),
             Random.Default
         )
         assertFalse(resolver.canResolve(typeOf<String>()))
@@ -46,7 +45,7 @@ class CustomTypeFactoryResolverTest {
     fun `CustomTypeFactoryResolver resolve returns factory result`() {
         val resolver = CustomFactoryResolver(
             DefaultStrategyProvider(),
-            mapOf(CustomFactoryClass::class to { CustomFactoryClass("from-factory") }),
+            mapOf(typeOf<CustomFactoryClass>() to { CustomFactoryClass("from-factory") }),
             Random.Default
         )
         val result = resolver.resolve(typeOf<CustomFactoryClass>(), defaultTestChain)
@@ -67,11 +66,8 @@ class CustomTypeFactoryResolverTest {
 
     @Test
     fun `CustomTypeFactoryResolver matches an exact generic type`() {
-        val resolver = CustomFactoryResolver(
-            DefaultStrategyProvider(),
-            emptyMap(),
-            Random.Default,
-            mapOf(typeOf<List<Number>>() to { listOf<Number>(1, 2) }),
+        val resolver = createResolver(
+            typeFactories = mapOf(typeOf<List<Number>>() to { listOf<Number>(1, 2) }),
         )
 
         assertTrue(resolver.canResolve(typeOf<List<Number>>()))
@@ -81,7 +77,7 @@ class CustomTypeFactoryResolverTest {
     @Test
     fun `CustomTypeFactoryResolver rejects a different generic instantiation`() {
         val resolver = createResolver(
-            exactTypeFactories = mapOf(typeOf<List<Number>>() to { listOf<Number>(1, 2) }),
+            typeFactories = mapOf(typeOf<List<Number>>() to { listOf<Number>(1, 2) }),
         )
 
         assertFalse(resolver.canResolve(typeOf<List<String>>()))
@@ -91,7 +87,7 @@ class CustomTypeFactoryResolverTest {
     @Test
     fun `CustomTypeFactoryResolver supports a non-null fallback for nullable requests`() {
         val resolver = createResolver(
-            exactTypeFactories = mapOf(typeOf<List<Number>>() to { listOf<Number>(1, 2) }),
+            typeFactories = mapOf(typeOf<List<Number>>() to { listOf<Number>(1, 2) }),
         )
 
         assertTrue(resolver.canResolve(typeOf<List<Number>?>()))
@@ -101,7 +97,7 @@ class CustomTypeFactoryResolverTest {
     @Test
     fun `CustomTypeFactoryResolver prefers an exact nullable key over the non-null fallback`() {
         val resolver = createResolver(
-            exactTypeFactories = mapOf(
+            typeFactories = mapOf(
                 typeOf<List<Int>>() to { listOf(1) },
                 typeOf<List<Int>?>() to { listOf(2) },
             ),
@@ -114,7 +110,7 @@ class CustomTypeFactoryResolverTest {
     @Test
     fun `CustomTypeFactoryResolver ignores a nullable key for a non-null request`() {
         val resolver = createResolver(
-            exactTypeFactories = mapOf(typeOf<List<Int>?>() to { listOf(9) }),
+            typeFactories = mapOf(typeOf<List<Int>?>() to { listOf(9) }),
         )
 
         assertFalse(resolver.canResolve(typeOf<List<Int>>()))
@@ -125,7 +121,7 @@ class CustomTypeFactoryResolverTest {
     fun `CustomTypeFactoryResolver matches an explicit KType built at runtime`() {
         val key = List::class.createType(listOf(KTypeProjection.invariant(typeOf<Int>())))
         val resolver = createResolver(
-            exactTypeFactories = mapOf(key to { listOf(42) }),
+            typeFactories = mapOf(key to { listOf(42) }),
         )
 
         assertTrue(resolver.canResolve(typeOf<List<Int>>()))
@@ -133,10 +129,23 @@ class CustomTypeFactoryResolverTest {
     }
 
     @Test
-    fun `CustomTypeFactoryResolver prefers an exact type factory over a class factory`() {
+    fun `CustomTypeFactoryResolver applies a class-wide key to every instantiation`() {
         val resolver = createResolver(
-            typeFactories = mapOf(List::class to { listOf("class-factory") }),
-            exactTypeFactories = mapOf(typeOf<List<Number>>() to { listOf<Number>(1, 2) }),
+            typeFactories = mapOf(typeOf<List<*>>() to { listOf("class-factory") }),
+        )
+
+        assertEquals(listOf("class-factory"), resolver.resolve(typeOf<List<Number>>(), defaultTestChain))
+        assertEquals(listOf("class-factory"), resolver.resolve(typeOf<List<String>>(), defaultTestChain))
+        assertEquals(listOf("class-factory"), resolver.resolve(typeOf<List<String>?>(), defaultTestChain))
+    }
+
+    @Test
+    fun `CustomTypeFactoryResolver prefers an exact registration over a class-wide one`() {
+        val resolver = createResolver(
+            typeFactories = mapOf(
+                typeOf<List<*>>() to { listOf("class-factory") },
+                typeOf<List<Number>>() to { listOf<Number>(1, 2) },
+            ),
         )
 
         assertEquals(listOf<Number>(1, 2), resolver.resolve(typeOf<List<Number>>(), defaultTestChain))
@@ -145,9 +154,9 @@ class CustomTypeFactoryResolverTest {
 
     @Test
     fun `CustomTypeFactoryResolver rejects a type parameter classifier`() {
-        val typeParameter = ExactFactoryTypeParameterContainer::class.typeParameters.single().createType()
+        val typeParameter = TypeParameterContainer::class.typeParameters.single().createType()
         val resolver = createResolver(
-            exactTypeFactories = mapOf(typeOf<List<Int>>() to { listOf(1) }),
+            typeFactories = mapOf(typeOf<List<Int>>() to { listOf(1) }),
         )
 
         assertFalse(resolver.canResolve(typeParameter))
@@ -155,12 +164,10 @@ class CustomTypeFactoryResolverTest {
     }
 
     private fun createResolver(
-        typeFactories: Map<KClass<*>, FixtureContext.() -> Any?> = emptyMap(),
-        exactTypeFactories: Map<KType, FixtureContext.() -> Any?> = emptyMap(),
+        typeFactories: Map<KType, FixtureContext.() -> Any?> = emptyMap(),
     ) = CustomFactoryResolver(
         strategyProvider = DefaultStrategyProvider(),
         typeFactories = typeFactories,
         random = Random.Default,
-        exactTypeFactories = exactTypeFactories,
     )
 }

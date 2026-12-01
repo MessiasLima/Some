@@ -12,38 +12,50 @@ import kotlin.reflect.KType
  * Resolves types that have user-registered type factories.
  *
  * This resolver is intentionally first in the default resolver chain so explicit user configuration takes precedence
- * over every built-in resolver. Exact type factories keyed by the complete [KType] take precedence over class
- * factories keyed by [KClass]. When resolved, the matching factory is invoked directly and no further resolver
- * delegation happens for that type.
+ * over every built-in resolver. Type factories are keyed by the complete [KType], so a factory can target one generic
+ * instantiation or a whole class. A class-wide factory is registered with star projections (`MyType<*>`), which is
+ * what `SomeConfigBuilder.factory(MyType::class)` produces.
  *
  * Matching precedence is:
- * 1. An exact [KType] match in [exactTypeFactories].
+ * 1. An exact [KType] match in [typeFactories].
  * 2. For a nullable request, the same type with only its outer nullability removed.
- * 3. The classifier [KClass] in [typeFactories].
+ * 3. A class-wide factory whose arguments are all star projections, matched by classifier.
  *
+ * When resolved, the matching factory is invoked directly and no further resolver delegation happens for that type.
  * Type factories receive a [FixtureContext] containing the active random source, resolution stack, and strategy
  * provider. This lets user code produce values that still respect the current fixture configuration.
  *
  * @param strategyProvider Provides all registered generation strategies to type factories through [FixtureContext].
- * @param typeFactories Map of classes to user-provided class factory functions.
+ * @param typeFactories Map of complete types to user-provided type factory functions.
  * @param random Random source exposed to type factories through [FixtureContext].
- * @param exactTypeFactories Map of complete types to user-provided exact type factory functions.
  */
 class CustomFactoryResolver(
     private val strategyProvider: StrategyProvider,
-    private val typeFactories: Map<KClass<*>, FixtureContext.() -> Any?>,
+    private val typeFactories: Map<KType, FixtureContext.() -> Any?>,
     private val random: Random,
-    private val exactTypeFactories: Map<KType, FixtureContext.() -> Any?> = emptyMap(),
 ) : Resolver {
+    /**
+     * Class-wide factories derived from [typeFactories].
+     *
+     * A key made only of star projections describes the whole class, so it applies to every instantiation. The index
+     * is derived once per resolver instance instead of scanning the map on every lookup.
+     */
+    private val classFactories: Map<KClass<*>, FixtureContext.() -> Any?> by lazy {
+        typeFactories.entries
+            .filter { (key, _) -> key.isClassWide() }
+            .mapNotNull { (key, typeFactory) -> (key.classifier as? KClass<*>)?.let { it to typeFactory } }
+            .toMap()
+    }
+
     /**
      * Returns whether [type] has a registered type factory.
      *
      * A complete [KType] match is checked first. A nullable request also falls back to the same type without its
-     * outer nullability, which lets a factory for `List<Number>` apply to `List<Number>?`. Finally, the classifier
-     * [KClass] is checked so the existing class-level factory behavior is preserved.
+     * outer nullability, which lets a factory for `List<Number>` apply to `List<Number>?`. Finally, a class-wide
+     * registration such as `List<*>` is matched by classifier.
      *
      * @param type Type being checked by the resolver chain.
-     * @return `true` when an exact type, non-null fallback, or classifier factory matches [type].
+     * @return `true` when an exact type, non-null fallback, or class-wide factory matches [type].
      */
     override fun canResolve(type: KType): Boolean = findFactory(type) != null
 
@@ -73,14 +85,16 @@ class CustomFactoryResolver(
      * Finds the factory that applies to [type] using the documented precedence.
      */
     private fun findFactory(type: KType): (FixtureContext.() -> Any?)? {
-        val exactMatch = exactTypeFactories[type]
-        val nonNullMatch = if (type.isMarkedNullable) {
-            exactTypeFactories[NonNullTypeCache.nonNullTypeFor(type)]
-        } else {
-            null
-        }
-        val classMatch = (type.classifier as? KClass<*>)?.let { typeFactories[it] }
+        val match = typeFactories[type]
+            ?: if (type.isMarkedNullable) typeFactories[NonNullTypeCache.nonNullTypeFor(type)] else null
 
-        return exactMatch ?: nonNullMatch ?: classMatch
+        return match ?: classFactories[type.classifier as? KClass<*>]
     }
+
+    /**
+     * Returns whether this type describes a whole class: non-null and made only of star projections.
+     *
+     * A class without type parameters also qualifies because its argument list is empty.
+     */
+    private fun KType.isClassWide(): Boolean = !isMarkedNullable && arguments.all { it.type == null }
 }
