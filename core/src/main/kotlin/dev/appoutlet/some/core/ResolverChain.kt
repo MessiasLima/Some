@@ -36,14 +36,14 @@ class ResolverChain(
     ) : this(Resolvers(resolvers), nullableStrategy)
 
     private val nullableStrategy = nullableStrategy ?: NullableStrategy.default
-    private val resolutionStack = mutableListOf<KType>()
 
     /**
-     * Returns an immutable snapshot of the current resolution stack.
-     * Used by CustomTypeFactoryResolver to provide context to user type factories.
+     * Types currently being resolved, ordered from the outermost request to the current type.
+     *
+     * The returned list is live; copy it if you need a stable snapshot.
      */
     val stack: List<KType>
-        get() = resolutionStack.toList()
+        field = mutableListOf<KType>()
 
     /**
      * Resolves a value for [type] using the first matching resolver.
@@ -62,13 +62,13 @@ class ResolverChain(
             return handleCircularReference(type)
         }
 
-        resolutionStack.add(type)
+        stack.add(type)
 
         try {
             val resolver = findResolver(type) ?: throw SomeUnresolvableTypeException(type)
             return resolver.resolve(type, this)
         } finally {
-            resolutionStack.removeAt(resolutionStack.lastIndex)
+            stack.removeAt(stack.lastIndex)
         }
     }
 
@@ -93,13 +93,13 @@ class ResolverChain(
      */
     private fun detectCircularReference(type: KType): Boolean {
         val normalizedType = type.withNullability(false)
-        val sameTypeDetected = resolutionStack.any { it.withNullability(false) == normalizedType }
+        val sameTypeDetected = stack.any { it.withNullability(false) == normalizedType }
 
         return when {
             sameTypeDetected.not() -> false
             type.isMarkedNullable -> true
-            resolutionStack.last().isMarkedNullable &&
-                resolutionStack.last().withNullability(false) == normalizedType -> false
+            stack.last().isMarkedNullable &&
+                stack.last().withNullability(false) == normalizedType -> false
             else -> true
         }
     }
@@ -122,6 +122,6 @@ class ResolverChain(
             return null
         }
 
-        throw SomeCircularReferenceException(type, resolutionStack.toList())
+        throw SomeCircularReferenceException(type, stack.toList())
     }
 }
