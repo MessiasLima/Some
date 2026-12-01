@@ -58,7 +58,7 @@ class CustomFactoryResolver(
 
         val context = FixtureContext(
             random = random,
-            resolutionStack = chain.stack,
+            resolutionStack = chain.stack.toList(),
             strategyProvider = strategyProvider,
         )
 
