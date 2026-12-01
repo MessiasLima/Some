@@ -9,7 +9,7 @@ If you only need to override how a single type is generated in your own tests, a
 
 ## How it works
 
-Some defines a service-provider interface called `ResolverProvider`. When fixture generation starts, Some calls `ServiceLoader.load(ResolverProvider::class.java)` to discover all implementations on the classpath. Each provider returns a list of [Resolver] instances that are inserted into the resolver chain.
+Some defines a service-provider interface called `ResolverProvider`. Providers are discovered at runtime with `ServiceLoader.load(ResolverProvider::class.java)`. Discovery runs once per process and the provider instances are cached for the lifetime of the process, so every configuration built afterwards reuses them instead of rescanning the classpath. Each provider returns a list of [Resolver] instances that are inserted into the resolver chain.
 
 The resolver chain order is:
 
@@ -21,7 +21,9 @@ The resolver chain order is:
 
 Because discovered resolvers sit between nullable handling and built-in resolvers, a third-party resolver for `String` would take precedence over the built-in `StringResolver`, while still allowing a user-registered type factory to override everything.
 
-Misbehaving providers are silently skipped. If a provider throws during discovery or resolver creation, Some continues with the remaining providers and built-in chain.
+Misbehaving providers are silently skipped. If a provider throws during discovery or resolver creation, Some continues with the remaining providers and built-in chain. A provider that fails to load stays out of the cached list, so the remaining providers keep working.
+
+Because provider instances are cached per process and reused across configurations, `createResolvers` may be called more than once, including concurrently. Keep providers stateless or thread-safe; do not cache resolvers or mutable state on the provider itself, since resolvers must bind to the strategies and random source supplied to each `createResolvers` call.
 
 ## Implementing a ResolverProvider
 

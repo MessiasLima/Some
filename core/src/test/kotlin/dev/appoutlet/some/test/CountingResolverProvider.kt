@@ -35,5 +35,17 @@ class CountingResolverProvider : ResolverProvider {
         val createCalls = AtomicInteger()
         val strategyProviders = CopyOnWriteArrayList<StrategyProvider>()
         val randoms = CopyOnWriteArrayList<Random>()
+
+        /**
+         * Clears recorded counters and arguments so a test can observe builds in isolation.
+         *
+         * This does not affect the provider instances cached by `Some`, only the observations recorded here.
+         */
+        fun reset() {
+            instantiations.set(0)
+            createCalls.set(0)
+            strategyProviders.clear()
+            randoms.clear()
+        }
     }
 }
