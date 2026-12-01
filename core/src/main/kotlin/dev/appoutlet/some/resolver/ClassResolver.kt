@@ -6,11 +6,8 @@ import dev.appoutlet.some.core.Resolver
 import dev.appoutlet.some.core.ResolverChain
 import dev.appoutlet.some.core.StrategyProvider
 import dev.appoutlet.some.core.get
-import dev.appoutlet.some.core.isSubclassOfCached
 import dev.appoutlet.some.exception.SomeCircularReferenceException
 import dev.appoutlet.some.exception.SomeInstantiationException
-import dev.appoutlet.some.logging.logger
-import java.lang.reflect.Modifier
 import kotlin.random.Random
 import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
@@ -26,10 +23,13 @@ import kotlin.reflect.jvm.isAccessible
  * [KClass] with at least one constructor (primary or secondary), is not abstract, and is not one of the
  * built-in scalar or collection types handled by earlier resolvers in the chain.
  *
- * Constructors are tried in declaration order, except for the constructor that already succeeded for the same
- * [KType], which is tried first. The first constructor whose arguments can be fully resolved wins and is cached
- * process-wide by [ClassResolverCache]. If all constructors fail, a [SomeInstantiationException] is thrown
- * summarizing each failure.
+ * Reflection work is cached process-wide by [ClassResolverCache]: which types are constructable, the constructors of
+ * each class, and the constructor that successfully instantiated each type. [resolve] therefore uses the cached
+ * constructor directly instead of iterating over all constructors itself.
+ *
+ * The first constructor whose arguments can be fully resolved wins and is cached for later resolutions of the same
+ * [KType]. Constructors are otherwise tried in declaration order, and if all of them fail a
+ * [SomeInstantiationException] is thrown summarizing each failure.
  *
  * [SomeCircularReferenceException] is never caught by this resolver; it always propagates so callers receive
  * accurate circular-reference diagnostics.
@@ -51,53 +51,31 @@ class ClassResolver(
     private val propertyFactories: Map<Pair<KClass<*>, String>, FixtureContext.() -> Any?> = emptyMap(),
     private val random: Random = Random.Default,
 ) : Resolver {
-    private val logger by logger()
     private val defaultValueStrategy = strategyProvider.get<DefaultValueStrategy>() ?: DefaultValueStrategy.default
 
     /**
      * Returns whether [type] can be instantiated by this resolver.
      *
-     * The resolver requires a [KClass] classifier with at least one constructor that is not abstract.
-     * It deliberately rejects collection, string, numeric, boolean, and character types because those are
-     * handled by more specific resolvers with generation rules tailored to each type.
+     * The result depends only on the type, so it is cached process-wide by [ClassResolverCache]. A type qualifies
+     * when its classifier is a non-abstract [KClass] with at least one constructor and it is not a collection,
+     * string, numeric, boolean, or character type, which are handled by more specific resolvers with generation rules
+     * tailored to each type.
      *
      * @param type Type being checked by the resolver chain.
      * @return `true` when [type] is a constructable class that should be handled as a model object.
      */
-    override fun canResolve(type: KType): Boolean {
-        val kClass = type.classifier as? KClass<*> ?: return false
-
-        return when {
-            type.constructors.isEmpty() -> false
-
-            Modifier.isAbstract(kClass.java.modifiers) -> false
-
-            kClass.isSubclassOfCached(List::class) ||
-                kClass.isSubclassOfCached(Set::class) ||
-                kClass.isSubclassOfCached(Map::class) -> false
-
-            kClass.isSubclassOfCached(String::class) -> false
-
-            kClass.isSubclassOfCached(Number::class) -> false
-
-            kClass.isSubclassOfCached(Boolean::class) -> false
-
-            kClass.isSubclassOfCached(Char::class) -> false
-
-            else -> true
-        }
-    }
+    override fun canResolve(type: KType): Boolean = type.isConstructableClass
 
     /**
-     * Creates an instance of [type] by trying each constructor in order.
+     * Creates an instance of [type] using the constructor cached for it.
+     *
+     * [ClassResolverCache] tries the cached constructor first and only searches the remaining constructors when it
+     * fails, so this resolver never iterates over constructors itself.
      *
      * Property factories take precedence over generated values and receive a [FixtureContext] containing the current
      * random source, resolution stack, and configured generation strategies. Required parameters without custom
      * property factories are delegated back to [chain], while optional parameters are left out of the argument map so
      * their Kotlin default values are preserved.
-     *
-     * If a constructor succeeds, its result is returned immediately. If all constructors fail, a
-     * [SomeInstantiationException] is thrown with details about each failure.
      *
      * [SomeCircularReferenceException] is re-thrown immediately and is never absorbed into the failure summary,
      * ensuring that circular-reference diagnostics propagate to the caller.
@@ -107,43 +85,13 @@ class ClassResolver(
      * @return A new instance of [type].
      * @throws SomeInstantiationException when all constructors fail to instantiate [type].
      */
-    @Suppress("TooGenericExceptionCaught")
     override fun resolve(type: KType, chain: ResolverChain): Any {
         val kClass = type.classifier as KClass<*>
-        val failures = mutableListOf<String>()
 
-        for (constructor in type.constructorsInPreferenceOrder()) {
-            try {
-                constructor.isAccessible = true
-                val result = requireNotNull(tryConstructor(constructor, kClass, type, chain)) {
-                    "Constructor returned null"
-                }
-                type.validConstructor = constructor
-                return result
-            } catch (e: SomeCircularReferenceException) {
-                throw e
-            } catch (e: Exception) {
-                logger.d(e) { "Constructor failed for ${kClass.simpleName}" }
-                failures.add(
-                    "Constructor ${constructor.parameters.map { it.name }}: ${e.message ?: e::class.simpleName}"
-                )
-            }
+        return type.instantiate { constructor ->
+            constructor.isAccessible = true
+            tryConstructor(constructor, kClass, type, chain)
         }
-
-        logger.w { "All constructors failed for ${kClass.simpleName}" }
-        throw SomeInstantiationException(kClass, failures)
-    }
-
-    /**
-     * Returns the constructors to attempt for [type], trying the cached valid constructor first.
-     *
-     * Caching the last successful constructor avoids repeating the failed attempts of earlier constructors on
-     * subsequent resolutions. The remaining constructors keep declaration order and stay available as a fallback,
-     * so contexts with different property factories or strategies still resolve.
-     */
-    private fun KType.constructorsInPreferenceOrder(): List<KFunction<*>> {
-        val cachedConstructor = validConstructor ?: return constructors
-        return listOf(cachedConstructor) + constructors.filterNot { it === cachedConstructor }
     }
 
     private fun tryConstructor(

@@ -163,7 +163,7 @@ class ClassResolverTest {
 
     @Test
     fun `ClassResolver falls back when the cached constructor fails`() {
-        typeOf<FallbackClass>().validConstructor = FallbackClass::class.constructors.first()
+        ClassResolverCache.cacheValidConstructor(typeOf<FallbackClass>(), FallbackClass::class.constructors.first())
 
         val result = resolver.resolve(typeOf<FallbackClass>(), defaultTestChain)
 
