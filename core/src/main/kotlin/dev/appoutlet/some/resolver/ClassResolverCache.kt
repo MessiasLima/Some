@@ -109,13 +109,13 @@ internal object ClassResolverCache {
         val cachedConstructor = validConstructorFor(type)
 
         if (cachedConstructor != null) {
-            val result = attemptConstructor(type, cachedConstructor, attempt, failures)
+            val result = attemptConstructor(type, cachedConstructor, attempt, failures, remember = false)
             if (result != null) return result
         }
 
         for (constructor in constructorsFor(kClass)) {
             if (constructor === cachedConstructor) continue
-            val result = attemptConstructor(type, constructor, attempt, failures)
+            val result = attemptConstructor(type, constructor, attempt, failures, remember = true)
             if (result != null) return result
         }
 
@@ -128,10 +128,11 @@ internal object ClassResolverCache {
         constructor: KFunction<*>,
         attempt: (KFunction<*>) -> Any?,
         failures: MutableList<String>,
+        remember: Boolean,
     ): Any? {
         return try {
             val result = requireNotNull(attempt(constructor)) { "Constructor returned null" }
-            validConstructors[type] = constructor
+            if (remember) validConstructors[type] = constructor
             result
         } catch (e: SomeCircularReferenceException) {
             throw e
