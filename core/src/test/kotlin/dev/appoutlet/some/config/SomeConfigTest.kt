@@ -37,6 +37,28 @@ class SomeConfigTest {
     }
 
     @Test
+    fun `SomeConfig toBuilder preserves type factories`() {
+        val config = SomeConfig(
+            typeFactories = mapOf(typeOf<List<Int>>() to { listOf(1, 2) }),
+        )
+
+        val rebuilt = config.toBuilder().build()
+
+        assertEquals(config.typeFactories, rebuilt.typeFactories)
+    }
+
+    @Test
+    fun `class and reified factories share the same key for a non-generic class`() {
+        data class Simple(val text: String)
+
+        val fromClass = buildSomeConfig { factory(Simple::class) { Simple("class") } }
+        val fromReified = buildSomeConfig { factory<Simple> { Simple("reified") } }
+
+        assertEquals(typeOf<Simple>(), fromClass.typeFactories.keys.single())
+        assertEquals(typeOf<Simple>(), fromReified.typeFactories.keys.single())
+    }
+
+    @Test
     fun `SomeConfigBuilder rejects properties without an instance parameter`() {
         val property = String::extensionPropertyForSomeConfigTest
 

@@ -3,7 +3,11 @@ package dev.appoutlet.some.config
 import dev.appoutlet.some.core.FixtureContext
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
+import kotlin.reflect.KType
+import kotlin.reflect.KTypeProjection
+import kotlin.reflect.full.createType
 import kotlin.reflect.full.instanceParameter
+import kotlin.reflect.typeOf
 
 /**
  * Mutable builder for creating immutable [SomeConfig] instances.
@@ -32,8 +36,13 @@ import kotlin.reflect.full.instanceParameter
  * ```kotlin
  * someSetup {
  *     factory(String::class) { "fixed-value" }
+ *     factory<List<Int>> { listOf(1, 2, 3) }
  * }
  * ```
+ *
+ * A class factory registered with a [KClass] applies to every generic instantiation and nullable variant of that
+ * class. It is stored as `MyType<*>` in the same [KType]-keyed registry as factories registered for an exact type, so
+ * both registration forms share one factory concept and one matching rule.
  */
 class SomeConfigBuilder {
     private val _strategies: MutableMap<KClass<out Strategy>, Strategy> = mutableMapOf()
@@ -44,7 +53,7 @@ class SomeConfigBuilder {
      */
     var seed: Long? = null
 
-    private val _typeFactories = mutableMapOf<KClass<*>, FixtureContext.() -> Any?>()
+    private val _typeFactories = mutableMapOf<KType, FixtureContext.() -> Any?>()
     private val _propertyFactories = mutableMapOf<Pair<KClass<*>, String>, FixtureContext.() -> Any?>()
 
     /**
@@ -62,7 +71,10 @@ class SomeConfigBuilder {
     }
 
     /**
-     * Registers a custom type factory function for type [T].
+     * Registers a class factory for type [T].
+     *
+     * The class is registered as `MyType<*>`, so it applies to every generic instantiation and nullable variant of
+     * that class. To override a single instantiation, use [factory] with the complete type instead.
      *
      * Custom type factories take priority over built-in resolvers.
      *
@@ -71,7 +83,44 @@ class SomeConfigBuilder {
      * @param typeFactory Lambda receiving a [FixtureContext] and returning a value of type [T].
      */
     fun <T : Any> factory(kClass: KClass<T>, typeFactory: FixtureContext.() -> T) {
-        _typeFactories[kClass] = typeFactory
+        _typeFactories[kClass.createType(kClass.typeParameters.map { KTypeProjection.STAR })] = typeFactory
+    }
+
+    /**
+     * Registers a type factory for the exact reified type [T].
+     *
+     * The factory is registered against `typeOf<T>()`, so generic arguments and nullability are part of the match.
+     * A factory registered for `List<Number>` does not apply to `List<String>`; it does apply to `List<Number>?` when
+     * the nullable request resolves to a non-null value. A concrete type takes precedence over a class factory
+     * registered for the same classifier.
+     *
+     * Registering a nullable type, such as `factory<List<Int>?>`, bypasses [NullableStrategy] for that type: the
+     * factory result is returned even when the strategy would choose `null`. Register the non-null type instead when
+     * the strategy should still decide whether a value is generated.
+     *
+     * @param T The exact type this factory produces.
+     * @param typeFactory Lambda receiving a [FixtureContext] and returning a value of type [T].
+     */
+    inline fun <reified T> factory(noinline typeFactory: FixtureContext.() -> T) {
+        factory(typeOf<T>(), typeFactory)
+    }
+
+    /**
+     * Registers a type factory for the complete [KType].
+     *
+     * Matching is exact: the key must be equal to the requested type, including generic arguments, projections, and
+     * nullability. Prefer `typeOf<T>()` when building keys; hand-built types must use the same projections as the
+     * request to match.
+     *
+     * A nullable key bypasses [NullableStrategy] for that type. The value returned by the factory is not validated
+     * against [kType] at runtime, so returning `null` is only meaningful for a nullable key.
+     *
+     * @param kType The exact type to override, including generic arguments and nullability.
+     * @param typeFactory Lambda receiving a [FixtureContext] and returning a value assignable to [kType].
+     */
+    fun <T> factory(kType: KType, typeFactory: FixtureContext.() -> T) {
+        @Suppress("UNCHECKED_CAST")
+        _typeFactories[kType] = typeFactory as FixtureContext.() -> Any?
     }
 
     /**
@@ -106,7 +155,7 @@ class SomeConfigBuilder {
      *
      * @param typeFactories Map of type factory registrations to copy into this builder.
      */
-    internal fun populateTypeFactories(typeFactories: Map<KClass<*>, FixtureContext.() -> Any?>) {
+    internal fun populateTypeFactories(typeFactories: Map<KType, FixtureContext.() -> Any?>) {
         _typeFactories.putAll(typeFactories)
     }
 
@@ -135,7 +184,7 @@ class SomeConfigBuilder {
         strategies = _strategies.toMap(),
         seed = seed,
         typeFactories = _typeFactories.toMap(),
-        propertyFactories = _propertyFactories.toMap()
+        propertyFactories = _propertyFactories.toMap(),
     )
 }
 

@@ -139,7 +139,7 @@ class ResolverChainTest {
         var capturedStack: List<KType>? = null
         val config = SomeConfig(
             typeFactories = mapOf(
-                SnapshotType::class to {
+                typeOf<SnapshotType>() to {
                     capturedStack = resolutionStack
                     SnapshotType("snapshot")
                 },

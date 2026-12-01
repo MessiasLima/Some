@@ -39,6 +39,7 @@ import dev.appoutlet.some.resolver.StringResolver
 import dev.appoutlet.some.resolver.ValueClassResolver
 import kotlin.random.Random
 import kotlin.reflect.KClass
+import kotlin.reflect.KType
 
 /**
  * Immutable configuration for fixture generation behavior.
@@ -49,13 +50,14 @@ import kotlin.reflect.KClass
  *
  * @param strategies Map of registered strategy instances.
  * @param seed Seed for reproducible random generation. When `null`, [Random.Default] is used.
- * @param typeFactories Custom type factories keyed by class.
+ * @param typeFactories Type factories keyed by the complete [KType]. Class-wide factories are stored with star
+ * projections (`MyType<*>`), so they keep applying to every generic instantiation and nullable variant of the class.
  * @param propertyFactories Custom property factories keyed by class and property name.
  */
 data class SomeConfig(
     val strategies: Map<KClass<out Strategy>, Strategy> = emptyMap(),
     val seed: Long? = null,
-    val typeFactories: Map<KClass<*>, FixtureContext.() -> Any?> = emptyMap(),
+    val typeFactories: Map<KType, FixtureContext.() -> Any?> = emptyMap(),
     val propertyFactories: Map<Pair<KClass<*>, String>, FixtureContext.() -> Any?> = emptyMap(),
 ) : StrategyProvider {
     private val strategyProvider: StrategyProvider = DefaultStrategyProvider(strategies)
