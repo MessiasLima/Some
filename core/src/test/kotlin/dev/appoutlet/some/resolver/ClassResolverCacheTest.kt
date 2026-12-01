@@ -5,7 +5,6 @@ import dev.appoutlet.some.exception.SomeInstantiationException
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import kotlin.reflect.KFunction
-import kotlin.reflect.KTypeParameter
 import kotlin.reflect.full.createType
 import kotlin.reflect.typeOf
 import kotlin.test.BeforeTest
@@ -52,39 +51,6 @@ class ClassResolverCacheTest {
         assertFalse(typeParameterType.isConstructableClass)
 
         assertEquals(1, ClassResolverCache.resolvableTypeCount)
-    }
-
-    @Test
-    fun `constructors reuses cached constructors for the same type`() {
-        val first = typeOf<SimpleDataClass>().constructors
-        val second = typeOf<SimpleDataClass>().constructors
-
-        assertSame(first, second)
-        assertEquals(1, ClassResolverCache.size)
-    }
-
-    @Test
-    fun `constructors keeps distinct classes independent`() {
-        val simple = typeOf<SimpleDataClass>().constructors
-        val empty = typeOf<EmptyConstructorClass>().constructors
-
-        assertEquals(SimpleDataClass::class.constructors.toList(), simple)
-        assertEquals(EmptyConstructorClass::class.constructors.toList(), empty)
-        assertEquals(2, ClassResolverCache.size)
-    }
-
-    @Test
-    fun `constructors preserves constructor declaration order`() {
-        assertEquals(FallbackClass::class.constructors.toList(), typeOf<FallbackClass>().constructors)
-    }
-
-    @Test
-    fun `constructors returns empty list for types without class classifier`() {
-        val typeParameterType = GenericHolder::class.typeParameters.single().createType()
-
-        assertTrue(typeParameterType.classifier is KTypeParameter)
-        assertTrue(typeParameterType.constructors.isEmpty())
-        assertEquals(0, ClassResolverCache.size)
     }
 
     @Test
@@ -182,7 +148,7 @@ class ClassResolverCacheTest {
     fun `clear removes cached reflection data`() {
         val type = typeOf<SimpleDataClass>()
         type.isConstructableClass
-        type.constructors
+        ClassResolverCache.constructorsFor(SimpleDataClass::class)
         ClassResolverCache.cacheValidConstructor(type, SimpleDataClass::class.constructors.single())
 
         ClassResolverCache.clear()
@@ -191,23 +157,6 @@ class ClassResolverCacheTest {
         assertEquals(0, ClassResolverCache.size)
         assertEquals(0, ClassResolverCache.validConstructorCount)
         assertNull(type.validConstructor)
-    }
-
-    @Test
-    fun `constructors is safe when shared across threads`() {
-        val executor = Executors.newFixedThreadPool(4)
-
-        try {
-            val tasks = List(32) {
-                Callable { typeOf<SimpleDataClass>().constructors }
-            }
-            val results: List<List<KFunction<*>>> = executor.invokeAll(tasks).map { it.get() }
-
-            assertTrue(results.all { it === results.first() })
-            assertEquals(1, ClassResolverCache.size)
-        } finally {
-            executor.shutdownNow()
-        }
     }
 
     @Test

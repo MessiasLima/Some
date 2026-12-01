@@ -212,17 +212,6 @@ internal val KType.isConstructableClass: Boolean
     get() = ClassResolverCache.isResolvable(this)
 
 /**
- * Returns the constructors of this type's classifier, reusing [ClassResolverCache] metadata.
- *
- * Types without a [KClass] classifier have no constructors and resolve to an empty list.
- */
-internal val KType.constructors: List<KFunction<*>>
-    get() {
-        val kClass = classifier as? KClass<*> ?: return emptyList()
-        return ClassResolverCache.constructorsFor(kClass)
-    }
-
-/**
  * Constructor last known to instantiate this type, reusing [ClassResolverCache] results.
  *
  * `null` until a constructor succeeds. Generic arguments are part of the lookup key, so each instantiation of a
