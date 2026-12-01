@@ -40,9 +40,7 @@ class ResolverChain(
     /**
      * Types currently being resolved, ordered from the outermost request to the current type.
      *
-     * The property exposes a read-only [List] backed by a mutable list that is private to this chain. The backing
-     * field is intentionally mutable so resolution can push and pop types, while callers only observe a read-only
-     * type. The list is live: a caller that needs a stable snapshot, such as [FixtureContext], must copy it.
+     * The returned list is live; copy it if you need a stable snapshot.
      */
     val stack: List<KType>
         field = mutableListOf<KType>()
