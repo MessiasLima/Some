@@ -12,6 +12,10 @@ import kotlin.random.Random
  * and the built-in resolvers, giving them priority over built-in type handling while still allowing
  * user-registered type factories ([CustomTypeFactoryResolver][dev.appoutlet.some.resolver.CustomFactoryResolver])
  * to take precedence.
+ *
+ * Providers are discovered once per process and the same instances are reused for every configuration built
+ * afterwards, including concurrent builds. Implementations must therefore be stateless or thread-safe, and
+ * [createResolvers] may be invoked more than once.
  */
 interface ResolverProvider {
     /**
