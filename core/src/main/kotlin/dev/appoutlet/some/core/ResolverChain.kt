@@ -10,15 +10,31 @@ import kotlin.reflect.full.withNullability
  * Resolution session that manages the type resolution chain and tracks circular dependencies.
  *
  * This class maintains a mutable stack of types currently being resolved to detect circular references.
- * Each call to `some()` creates a new instance of this session to ensure thread safety.
+ * Each call to `some()` creates a new instance of this session, so the stack is never shared between resolutions.
+ * Resolver selection is cached in [Resolvers], which can be shared by every session created for the same
+ * resolver configuration.
  *
- * @param resolvers Ordered resolver list. The first resolver that supports a type is used.
+ * @param resolvers Resolver set that provides the ordered resolver list and cached type matches.
  * @param nullableStrategy Strategy used when a circular reference is detected for a nullable type.
  */
 class ResolverChain(
-    val resolvers: List<Resolver>,
+    private val resolvers: Resolvers,
     nullableStrategy: NullableStrategy?,
 ) {
+    /**
+     * Creates a session backed by a [Resolvers] instance local to this chain.
+     *
+     * Use this when the chain owns its resolver list. To share resolver selection across sessions, create one
+     * [Resolvers] and pass it to the primary constructor.
+     *
+     * @param resolvers Ordered resolver list. The first resolver that supports a type is used.
+     * @param nullableStrategy Strategy used when a circular reference is detected for a nullable type.
+     */
+    constructor(
+        resolvers: List<Resolver>,
+        nullableStrategy: NullableStrategy?,
+    ) : this(Resolvers(resolvers), nullableStrategy)
+
     private val nullableStrategy = nullableStrategy ?: NullableStrategy.default
     private val resolutionStack = mutableListOf<KType>()
 
@@ -49,17 +65,23 @@ class ResolverChain(
         resolutionStack.add(type)
 
         try {
-            for (resolver in resolvers) {
-                if (resolver.canResolve(type)) {
-                    return resolver.resolve(type, this)
-                }
-            }
-
-            throw SomeUnresolvableTypeException(type)
+            val resolver = findResolver(type) ?: throw SomeUnresolvableTypeException(type)
+            return resolver.resolve(type, this)
         } finally {
             resolutionStack.removeAt(resolutionStack.lastIndex)
         }
     }
+
+    /**
+     * Returns the first resolver that supports [type], caching the outcome for later lookups.
+     *
+     * A cached `null` records that no resolver supports [type], so unsupported types are not rescanned on repeated
+     * resolution attempts.
+     *
+     * @param type Type whose resolver should be selected.
+     * @return The first matching resolver, or `null` when none supports [type].
+     */
+    private fun findResolver(type: KType): Resolver? = resolvers.find(type)
 
     /**
      * Returns whether [type] would repeat a type already on the resolution stack.
