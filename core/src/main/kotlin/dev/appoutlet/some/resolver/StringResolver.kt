@@ -31,6 +31,7 @@ class StringResolver(
             is StringStrategy.Random -> generateRandomString(stringStrategy.length)
             is StringStrategy.Uuid -> Uuid.random().toString()
             is StringStrategy.Readable -> generateReadableString()
+            is StringStrategy.Constant -> stringStrategy.value
         }
     }
 
