@@ -41,6 +41,8 @@ For types not listed here, register a [custom factory](custom-factories.md) or s
 | `java.time.LocalDate` | `some<LocalDate>()` | |
 | `java.time.LocalDateTime` | `some<LocalDateTime>()` | |
 | `java.time.ZonedDateTime` | `some<ZonedDateTime>()` | See [ZonedDateTime Strategy](strategies/zoned-date-time-strategy.md) |
+| `java.lang.Exception` | `some<Exception>()` | See [Throwable Strategy](strategies/throwable-strategy.md) |
+| `java.lang.Throwable` | `some<Throwable>()` | See [Throwable Strategy](strategies/throwable-strategy.md) |
 | **Collections** | | |
 | `List<T>` | `some<List<String>>()` | See [Collection Strategy](strategies/collection-strategy.md) |
 | `MutableList<T>` | `some<MutableList<Int>>()` | |

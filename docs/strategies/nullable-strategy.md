@@ -56,6 +56,17 @@ some { strategy(NullableStrategy.NeverNull) }
 
 Use this strategy when you want to ensure all nullable fields are populated, which is useful for testing happy-path scenarios.
 
+`Exception` and `Throwable` use a dedicated resolver that follows the
+[Throwable Strategy](throwable-strategy.md), so they are generated with a message and the configured cause instead of
+failing on a circular `cause` reference:
+
+```kotlin
+someSetup { strategy(NullableStrategy.NeverNull) }.some<Exception>() // Exception instance
+```
+
+Classes with a `Throwable` property are generated the same way, since the property is resolved by the dedicated
+`Throwable` resolver.
+
 ### `Random`
 
 Produces `null` based on a configurable probability.

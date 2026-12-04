@@ -37,6 +37,7 @@ import dev.appoutlet.some.resolver.SetResolver
 import dev.appoutlet.some.resolver.ShortResolver
 import dev.appoutlet.some.resolver.StringResolver
 import dev.appoutlet.some.resolver.SubtypeResolver
+import dev.appoutlet.some.resolver.ThrowableResolver
 import dev.appoutlet.some.resolver.ValueClassResolver
 import kotlin.random.Random
 import kotlin.reflect.KClass
@@ -118,6 +119,7 @@ data class SomeConfig(
             EnumResolver(random),
             SealedClassResolver(random),
             ValueClassResolver(),
+            ThrowableResolver(strategyProvider, random),
             StringResolver(strategyProvider, random),
             IntResolver(random),
             LongResolver(random),
