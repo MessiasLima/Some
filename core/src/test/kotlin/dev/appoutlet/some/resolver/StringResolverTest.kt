@@ -70,6 +70,18 @@ class StringResolverTest {
     }
 
     @Test
+    fun `StringResolver returns the provided value when configured`() {
+        val resolver = StringResolver(
+            DefaultStrategyProvider(mapOf(StringStrategy::class to StringStrategy.Constant("fixed-value"))),
+            Random.Default
+        )
+
+        val results = List(10) { resolver.resolve(typeOf<String>(), defaultTestChain) }
+
+        assertEquals(List(10) { "fixed-value" }, results)
+    }
+
+    @Test
     fun `StringResolver canResolve detects String type`() {
         val resolver = StringResolver(DefaultStrategyProvider(), Random.Default)
         assertTrue(resolver.canResolve(typeOf<String>()))

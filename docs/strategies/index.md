@@ -25,6 +25,7 @@ val user = some<User> {
 | `FloatStrategy` | `FloatStrategy()` | Floats in the range `0.0f..1.0f` |
 | `DefaultValueStrategy` | `DefaultValueStrategy.UseDefault` | Uses Kotlin defaults for optional constructor parameters |
 | `ZonedDateTimeStrategy` | `ZonedDateTimeStrategy.Default` | `ZonedDateTime` values across the full `Instant` range with a random `ZoneId` |
+| `ThrowableStrategy` | `ThrowableStrategy()` | Random exception message without a cause |
 
 ## Available strategies
 
@@ -34,3 +35,4 @@ val user = some<User> {
 - [Float Strategy](float-strategy.md)
 - [Default Value Strategy](default-value-strategy.md)
 - [ZonedDateTime Strategy](zoned-date-time-strategy.md)
+- [Throwable Strategy](throwable-strategy.md)

@@ -43,6 +43,14 @@ some { strategy(StringStrategy.Readable) }
 
 Useful for debugging and test output where recognizable values help trace failures.
 
+### `Constant`
+
+Always returns the provided value. Useful when a specific string is required for assertions.
+
+```kotlin
+some { strategy(StringStrategy.Constant("fixed-value")) }
+```
+
 ## Summary table
 
 | Strategy | Behavior |
@@ -51,3 +59,4 @@ Useful for debugging and test output where recognizable values help trace failur
 | `Random(length)` | Random lowercase alphabetic, custom length |
 | `Uuid` | UUID string (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`) |
 | `Readable` | Human-readable format (`string-1234`) |
+| `Constant(value)` | Always returns `value` |

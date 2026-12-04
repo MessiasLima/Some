@@ -7,6 +7,7 @@ package dev.appoutlet.some.config
  * - **Random** – generates random lowercase alphabetic strings with configurable length (default 8)
  * - **Uuid** – generates UUID strings
  * - **Readable** – generates human-readable strings like "string-1234"
+ * - **Constant** – always returns a provided value
  *
  * Example usage:
  * ```kotlin
@@ -38,6 +39,13 @@ sealed interface StringStrategy : Strategy {
      * Generates human-readable strings like "string-1234".
      */
     data object Readable : StringStrategy
+
+    /**
+     * Always returns the provided value.
+     *
+     * @property value The string returned for every resolution.
+     */
+    data class Constant(val value: String) : StringStrategy
 
     companion object {
         /**
