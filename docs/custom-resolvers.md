@@ -7,9 +7,11 @@ Some discovers custom `Resolver` implementations at runtime through Java's `Serv
 
 If you only need to override how a single type is generated in your own tests, a [custom factory](custom-factories.md) is simpler. Use a custom resolver when you are **building a library** that others will depend on, **adding support for internal types in your own application**, or when the type needs its own resolution logic that delegates to the resolver chain.
 
+The `some-android` module is a complete working example: it ships a `ResolverProvider`, several resolvers, a strategy, and the `META-INF/services` descriptor that registers them.
+
 ## How it works
 
-Some defines a service-provider interface called `ResolverProvider`. Providers are discovered at runtime with `ServiceLoader.load(ResolverProvider::class.java)`. Discovery runs once per process and the provider instances are cached for the lifetime of the process, so every configuration built afterwards reuses them instead of rescanning the classpath. Each provider returns a list of [Resolver] instances that are inserted into the resolver chain.
+Some defines the `ResolverProvider` service-provider interface in `core/src/main/kotlin/dev/appoutlet/some/core/ResolverProvider.kt`. Providers are discovered at runtime with `ServiceLoader.load(ResolverProvider::class.java)`. Discovery runs once per process and the provider instances are cached for the lifetime of the process, so every configuration built afterwards reuses them instead of rescanning the classpath. Each provider returns a list of `Resolver` instances that are inserted into the resolver chain.
 
 The resolver chain order is:
 
@@ -25,101 +27,93 @@ Misbehaving providers are silently skipped. If a provider throws during discover
 
 Because provider instances are cached per process and reused across configurations, `createResolvers` may be called more than once, including concurrently. Keep providers stateless or thread-safe; do not cache resolvers or mutable state on the provider itself, since resolvers must bind to the strategies and random source supplied to each `createResolvers` call.
 
-## Implementing a ResolverProvider
+## The interfaces
 
-### 1. Create a resolver
-
-A resolver implements the `Resolver` interface with two methods:
+Both interfaces live in `core/src/main/kotlin/dev/appoutlet/some/core`:
 
 ```kotlin
-import dev.appoutlet.some.core.ResolverChain
-import dev.appoutlet.some.core.Resolver
-import kotlin.reflect.KType
-import kotlin.reflect.typeOf
+interface Resolver {
+    fun canResolve(type: KType): Boolean
+    fun resolve(type: KType, chain: ResolverChain): Any?
+}
 
-class UrlResolver : Resolver {
-
-    override fun canResolve(type: KType): Boolean = type == typeOf<java.net.URL>()
-
-    override fun resolve(type: KType, chain: ResolverChain): Any {
-        return java.net.URL("https://example.com")
-    }
+interface ResolverProvider {
+    fun createResolvers(
+        strategyProvider: StrategyProvider,
+        random: Random,
+    ): List<Resolver>
 }
 ```
 
 - Use `typeOf<T>()` for exact type matching. Avoid `type.toString().contains(...)` — it can cause false positives.
-- `resolve()` returns `Any?`. Delegate nested type resolution to `chain.resolve(type)` when needed.
+- `canResolve` must be deterministic for a fixed configuration: the result is cached per `KType`.
+- `resolve` returns the generated value. Delegate nested type resolution to `chain.resolve(type)` when needed.
+- `createResolvers` receives the `StrategyProvider` and `Random` of the current configuration, so every contributed resolver stays consistent with the rest of the chain.
 
-### 2. Access strategies
+## Resolving a type: `UriResolver`
 
-Resolvers that need strategies receive a `StrategyProvider` via the provider. Retrieve a strategy with the reified `get()` extension and fall back to a sensible default:
+`android/src/main/java/dev/appoutlet/some/android/resolver/UriResolver.kt` shows how a contributed resolver connects the requested type, its strategy, and the shared random source:
 
 ```kotlin
-import dev.appoutlet.some.config.StringStrategy
-import dev.appoutlet.some.core.StrategyProvider
-import dev.appoutlet.some.core.Resolver
-import dev.appoutlet.some.core.get
-import kotlin.random.Random
-
-class UrlResolver(
+class UriResolver(
     strategyProvider: StrategyProvider,
-    private val random: Random,
+    private val random: Random
 ) : Resolver {
-    private val stringStrategy = strategyProvider.get<StringStrategy>() ?: StringStrategy.default
+    private val uriStrategy = strategyProvider.get<UriStrategy>() ?: UriStrategy.default
 
-    // ...
+    override fun canResolve(type: KType): Boolean = type == typeOf<Uri>()
+
+    override fun resolve(type: KType, chain: ResolverChain): Any {
+        val scheme = when (uriStrategy) {
+            is UriStrategy.Random -> ALLOWED_SCHEMES.random(random)
+            is UriStrategy.Content -> CONTENT_SCHEME
+            is UriStrategy.File -> FILE_SCHEME
+            is UriStrategy.Url -> HTTPS_SCHEME
+        }
+
+        // Builds the rest of the URI from random host, path, query, and fragment.
+        return Uri.parse("$scheme://...")
+    }
 }
 ```
 
-### 3. Create the provider
+The snippet is trimmed; the full implementation also generates host, path, query, and fragment before calling `Uri.parse`. The strategy is fetched once in the constructor and falls back to its default, so the resolver behaves sensibly when no strategy is registered.
 
-The provider is the entry point that Some discovers via `ServiceLoader`. It receives the `StrategyProvider` and `Random` from the current configuration so that contributed resolvers stay consistent with the rest of the chain:
+## Contributing resolvers: `AndroidResolverProvider`
+
+`android/src/main/java/dev/appoutlet/some/android/AndroidResolverProvider.kt` returns every Android resolver, passing the `StrategyProvider` only to the resolvers that need a strategy:
 
 ```kotlin
-import dev.appoutlet.some.core.StrategyProvider
-import dev.appoutlet.some.core.Resolver
-import dev.appoutlet.some.core.ResolverProvider
-import kotlin.random.Random
-
-class UrlResolverProvider : ResolverProvider {
+class AndroidResolverProvider : ResolverProvider {
     override fun createResolvers(
         strategyProvider: StrategyProvider,
-        random: Random,
-    ): List<Resolver> = listOf(UrlResolver(strategyProvider, random))
+        random: Random
+    ): List<Resolver> {
+        return listOf(
+            BundleResolver(random),
+            ColorResolver(random),
+            // ...
+            UriResolver(strategyProvider, random),
+            UserHandleResolver(random),
+            // ...
+        )
+    }
 }
 ```
 
-### 4. Register the provider
+## Registering the provider
 
-Create a file at:
-
-```
-META-INF/services/dev.appoutlet.some.core.ResolverProvider
-```
-
-containing the fully qualified class name of your provider:
+Some discovers providers through the standard `ServiceLoader` descriptor. The Android module ships `android/src/main/resources/META-INF/services/dev.appoutlet.some.core.ResolverProvider`, which contains:
 
 ```
-com.example.some.UrlResolverProvider
+dev.appoutlet.some.android.AndroidResolverProvider
 ```
 
-Place this file in your JAR's `resources/META-INF/services/` directory. Some will discover it automatically at runtime.
+For your own library, create `META-INF/services/dev.appoutlet.some.core.ResolverProvider` under `src/main/resources` with the fully qualified name of your provider. Some discovers it automatically at runtime.
 
-#### Using @AutoService
+### Using @AutoService
 
-If you use the [autoservice-ir](https://github.com/joshfriend/autoservice-ir) compiler plugin, you can annotate your provider instead of maintaining the service file manually:
-
-```kotlin
-import com.fueledbycaffeine.autoservice.AutoService
-import dev.appoutlet.some.core.ResolverProvider
-
-@AutoService
-class UrlResolverProvider : ResolverProvider {
-    // ...
-}
-```
-
-Then apply the plugin in `build.gradle.kts`:
+Instead of maintaining the descriptor file manually, you can apply the [autoservice-ir](https://github.com/joshfriend/autoservice-ir) compiler plugin and annotate the provider class with `@AutoService` from `com.fueledbycaffeine.autoservice`. The plugin generates the descriptor at compile time.
 
 ```kotlin
 plugins {
@@ -127,132 +121,40 @@ plugins {
 }
 ```
 
-## Full example
+## Custom strategies
 
-Here is a complete example that adds support for `java.net.URL`:
+A strategy is any class that implements the `Strategy` marker interface and provides a `key` property. `UriStrategy` in `android/src/main/java/dev/appoutlet/some/android/strategy/UriStrategy.kt` is a real example:
 
 ```kotlin
-// UrlResolver.kt
-package com.example.some
+sealed interface UriStrategy : Strategy {
+    override val key get() = UriStrategy::class
 
-import dev.appoutlet.some.core.ResolverChain
-import dev.appoutlet.some.core.StrategyProvider
-import dev.appoutlet.some.core.Resolver
-import dev.appoutlet.some.config.StringStrategy
-import dev.appoutlet.some.core.get
-import kotlin.random.Random
-import kotlin.reflect.KType
-import kotlin.reflect.typeOf
+    data object Random : UriStrategy
+    data object Content : UriStrategy
+    data object File : UriStrategy
+    data object Url : UriStrategy
 
-class UrlResolver(
-    private val strategyProvider: StrategyProvider,
-    private val random: Random,
-) : Resolver {
-    private val stringStrategy = strategyProvider.get<StringStrategy>() ?: StringStrategy.default
-
-    override fun canResolve(type: KType): Boolean = type == typeOf<java.net.URL>()
-
-    override fun resolve(type: KType, chain: ResolverChain): Any {
-        val host = when (stringStrategy) {
-            is StringStrategy.Readable -> "example-${random.nextInt(1000)}.com"
-            else -> "example.com"
-        }
-        return java.net.URL("https://$host")
+    companion object {
+        val default: UriStrategy get() = Random
     }
 }
 ```
 
+Register it like any built-in strategy:
+
 ```kotlin
-// UrlResolverProvider.kt
-package com.example.some
-
-import dev.appoutlet.some.core.StrategyProvider
-import dev.appoutlet.some.core.Resolver
-import dev.appoutlet.some.core.ResolverProvider
-import kotlin.random.Random
-
-class UrlResolverProvider : ResolverProvider {
-    override fun createResolvers(
-        strategyProvider: StrategyProvider,
-        random: Random,
-    ): List<Resolver> = listOf(UrlResolver(strategyProvider, random))
+someSetup {
+    strategy(UriStrategy.Url)
 }
 ```
 
-With this provider on the classpath, any project that depends on your library — or any module in your own application — can generate `URL` values without additional configuration:
-
-```kotlin
-val url: java.net.URL = some()
-// https://example-42.com
-```
+`UriResolver` retrieves it with `strategyProvider.get<UriStrategy>() ?: UriStrategy.default` and picks the scheme from the active variant. This is the same pattern used by the built-in strategies in `core/src/main/kotlin/dev/appoutlet/some/config`.
 
 ## Delegating to the resolver chain
 
-Resolvers can delegate nested type resolution to `chain.resolve(type)`. This is useful when your custom type contains fields that Some should still generate automatically:
+`resolve` can call `chain.resolve(type)` to let the rest of the chain generate nested values instead of constructing everything by hand. `ValueClassResolver` in `core/src/main/kotlin/dev/appoutlet/some/resolver/ValueClassResolver.kt` uses this to generate the underlying value of a value class before invoking its constructor.
 
-```kotlin
-data class Email(val address: String)
-
-class EmailResolver : Resolver {
-    override fun canResolve(type: KType): Boolean = type == typeOf<Email>()
-
-    override fun resolve(type: KType, chain: ResolverChain): Any {
-        val address = chain.resolve(typeOf<String>()) as String
-        return Email("$address@example.com")
-    }
-}
-```
-
-## Custom strategies
-
-Your resolver can define its own strategy to let consumers control its behavior. A strategy is any class that implements the `Strategy` marker interface and provides a `key` property:
-
-```kotlin
-import dev.appoutlet.some.config.Strategy
-import kotlin.reflect.KClass
-
-sealed interface UrlStrategy : Strategy {
-    override val key get() = UrlStrategy::class
-
-    data class Fixed(val url: String = "https://example.com") : UrlStrategy
-    data class RandomHost(val tld: String = "com") : UrlStrategy
-
-    companion object {
-        val default: UrlStrategy get() = Fixed()
-    }
-}
-```
-
-Register the strategy like any built-in one:
-
-```kotlin
-val url = some<java.net.URL> {
-    strategy(UrlStrategy.RandomHost(tld = "org"))
-}
-```
-
-Then retrieve it in your resolver through the `StrategyProvider`:
-
-```kotlin
-class UrlResolver(
-    strategyProvider: StrategyProvider,
-    private val random: Random,
-) : Resolver {
-    private val urlStrategy = strategyProvider.get<UrlStrategy>() ?: UrlStrategy.default
-
-    override fun canResolve(type: KType): Boolean = type == typeOf<java.net.URL>()
-
-    override fun resolve(type: KType, chain: ResolverChain): Any = when (urlStrategy) {
-        is UrlStrategy.Fixed -> java.net.URL(urlStrategy.url)
-        is UrlStrategy.RandomHost -> {
-            val host = "host-${random.nextInt(1000)}.${urlStrategy.tld}"
-            java.net.URL("https://$host")
-        }
-    }
-}
-```
-
-When no strategy is registered, the resolver falls back to `UrlStrategy.default` — the same pattern used by all built-in resolvers.
+Use delegation whenever your custom type wraps other types that Some already knows how to generate.
 
 ## Custom factories vs. custom resolvers
 
@@ -267,5 +169,3 @@ When no strategy is registered, the resolver falls back to `UrlStrategy.default`
 ## Error handling
 
 If a `ResolverProvider` throws during discovery or resolver creation, Some catches the error and continues with the remaining providers. The built-in resolver chain is always available as a fallback. This means your application will still work even if an extension fails to load.
-
-[Resolver]: ../reference/latest/index.html
