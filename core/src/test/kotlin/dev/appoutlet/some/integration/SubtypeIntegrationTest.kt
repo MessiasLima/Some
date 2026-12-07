@@ -1,14 +1,19 @@
 package dev.appoutlet.some.integration
 
 import dev.appoutlet.some.config.NullableStrategy
+import dev.appoutlet.some.exception.SomeInstantiationException
+import dev.appoutlet.some.exception.SomeMissingSubtypeException
 import dev.appoutlet.some.exception.SomeSubtypeMappingException
 import dev.appoutlet.some.exception.SomeUnresolvableTypeException
 import dev.appoutlet.some.some
 import dev.appoutlet.some.someSetup
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class SubtypeIntegrationTest {
@@ -34,6 +39,8 @@ class SubtypeIntegrationTest {
     data class Cat(val name: String) : Pet()
 
     data class Order(val id: Int, val payment: Payment)
+
+    data class Envelope(val greeter: Greeter)
 
     @Test
     fun `subtype mapping is deterministic for sealed parents`() {
@@ -161,6 +168,50 @@ class SubtypeIntegrationTest {
 
         assertIs<Dog>(dog)
         assertFailsWith<SomeUnresolvableTypeException> { base.some<Animal>() }
+    }
+
+    @Test
+    fun `non-sealed interface without a subtype fails asking for one`() {
+        val exception = assertFailsWith<SomeMissingSubtypeException> { someSetup().some<Greeter>() }
+
+        val message = assertNotNull(exception.message)
+        assertContains(message, "subType<Greeter, YourImplementation>()")
+        assertContains(message, "factory<Greeter> { ... }")
+    }
+
+    @Test
+    fun `non-sealed interface without a subtype fails the same way when nullable values are disabled`() {
+        val someGreeters = someSetup {
+            strategy(NullableStrategy.NeverNull)
+        }
+
+        assertFailsWith<SomeMissingSubtypeException> { someGreeters.some<Greeter?>() }
+    }
+
+    @Test
+    fun `nested non-sealed interface without a subtype reports the missing subtype`() {
+        val exception = assertFailsWith<SomeInstantiationException> { someSetup().some<Envelope>() }
+
+        assertContains(assertNotNull(exception.message), "subType<Greeter, YourImplementation>()")
+    }
+
+    @Test
+    fun `nested non-sealed interface resolves once a subtype is mapped`() {
+        val someEnvelopes = someSetup {
+            subType<Greeter, Greeting>()
+        }
+
+        assertIs<Greeting>(someEnvelopes.some<Envelope>().greeter)
+    }
+
+    @Test
+    fun `abstract class without a subtype keeps the generic error pointing at factory and subType`() {
+        val exception = assertFailsWith<SomeUnresolvableTypeException> { someSetup().some<Animal>() }
+
+        val message = assertNotNull(exception.message)
+        assertContains(message, "factory<T> { ... }")
+        assertContains(message, "subType<Parent, Child>()")
+        assertFalse(message.contains("register"))
     }
 
     @Test

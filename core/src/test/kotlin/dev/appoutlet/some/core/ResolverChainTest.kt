@@ -2,6 +2,7 @@ package dev.appoutlet.some.core
 
 import dev.appoutlet.some.config.NullableStrategy
 import dev.appoutlet.some.config.SomeConfig
+import dev.appoutlet.some.exception.SomeMissingSubtypeException
 import dev.appoutlet.some.exception.SomeUnresolvableTypeException
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
@@ -16,6 +17,12 @@ class ResolverChainTest {
     data class Node(val next: Node?)
 
     data class SnapshotType(val value: String)
+
+    interface PlainInterface
+
+    sealed interface SealedInterface
+
+    abstract class AbstractType
 
     @Test
     fun `resolve reuses cached resolver for repeated type`() {
@@ -69,6 +76,24 @@ class ResolverChainTest {
 
         assertEquals(first.message, second.message)
         assertEquals(listOf(typeOf<String>()), resolver.checkedTypes)
+    }
+
+    @Test
+    fun `resolve asks for a subtype when a non-sealed interface is unsupported`() {
+        val chain = ResolverChain(listOf(RecordingResolver(supported = { false })), null)
+
+        val exception = assertFailsWith<SomeMissingSubtypeException> { chain.resolve(typeOf<PlainInterface>()) }
+
+        assertTrue(exception.message.orEmpty().contains("subType<PlainInterface, YourImplementation>()"))
+        assertTrue(chain.stack.isEmpty())
+    }
+
+    @Test
+    fun `resolve keeps the generic error for unsupported sealed interfaces and abstract classes`() {
+        val chain = ResolverChain(listOf(RecordingResolver(supported = { false })), null)
+
+        assertFailsWith<SomeUnresolvableTypeException> { chain.resolve(typeOf<SealedInterface>()) }
+        assertFailsWith<SomeUnresolvableTypeException> { chain.resolve(typeOf<AbstractType>()) }
     }
 
     @Test
