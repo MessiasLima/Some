@@ -42,6 +42,7 @@ For types not listed here, register a [custom factory](custom-factories.md) or s
 | `java.time.LocalDateTime` | `some<LocalDateTime>()` | See [DateTime Strategy](strategies/date-time-strategy.md) |
 | `java.time.ZonedDateTime` | `some<ZonedDateTime>()` | See [DateTime Strategy](strategies/date-time-strategy.md) |
 | `java.time.ZoneId` | `some<ZoneId>()` | Random available JVM zone |
+| `java.util.Date` | `some<Date>()` | See [DateTime Strategy](strategies/date-time-strategy.md) |
 | `java.lang.Exception` | `some<Exception>()` | See [Throwable Strategy](strategies/throwable-strategy.md) |
 | `java.lang.Throwable` | `some<Throwable>()` | See [Throwable Strategy](strategies/throwable-strategy.md) |
 | **Collections** | | |

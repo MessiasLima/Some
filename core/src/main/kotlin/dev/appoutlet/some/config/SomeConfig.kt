@@ -12,6 +12,7 @@ import dev.appoutlet.some.resolver.ByteResolver
 import dev.appoutlet.some.resolver.CharResolver
 import dev.appoutlet.some.resolver.ClassResolver
 import dev.appoutlet.some.resolver.CustomFactoryResolver
+import dev.appoutlet.some.resolver.DateResolver
 import dev.appoutlet.some.resolver.DoubleResolver
 import dev.appoutlet.some.resolver.EnumResolver
 import dev.appoutlet.some.resolver.FloatResolver
@@ -144,6 +145,7 @@ data class SomeConfig(
             BigIntegerResolver(random),
             LocalDateResolver(strategyProvider, random),
             LocalDateTimeResolver(strategyProvider, random),
+            DateResolver(strategyProvider, random),
             ListResolver(strategyProvider, random),
             SetResolver(strategyProvider, random),
             MapResolver(strategyProvider, random),

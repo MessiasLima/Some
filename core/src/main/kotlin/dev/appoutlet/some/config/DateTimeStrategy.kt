@@ -6,8 +6,8 @@ import java.time.Instant
  * Strategy for controlling the time window of generated date and time values.
  *
  * The strategy is shared by every built-in date and time resolver:
- * [java.time.Instant], [kotlin.time.Instant], [java.time.LocalDate], [java.time.LocalDateTime], and
- * [java.time.ZonedDateTime]. Local types are derived from the generated instant in UTC.
+ * [java.time.Instant], [kotlin.time.Instant], [java.time.LocalDate], [java.time.LocalDateTime],
+ * [java.time.ZonedDateTime], and [java.util.Date]. Local types are derived from the generated instant in UTC.
  *
  * ## Available Strategies
  *
@@ -21,7 +21,8 @@ import java.time.Instant
  * - [Range] – Generates values within user-defined inclusive bounds.
  *
  * [DistantPast] and [DistantFuture] reach far beyond the range representable in epoch milliseconds, so
- * [Instant.toEpochMilli] will usually overflow for the values they produce.
+ * [Instant.toEpochMilli] will usually overflow for the values they produce. [java.util.Date] values are limited to
+ * the epoch millisecond range.
  *
  * ## Example Usage
  *

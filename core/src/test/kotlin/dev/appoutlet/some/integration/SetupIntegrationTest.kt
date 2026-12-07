@@ -1,11 +1,14 @@
 package dev.appoutlet.some.integration
 
 import dev.appoutlet.some.config.CollectionStrategy
+import dev.appoutlet.some.config.DateTimeStrategy
 import dev.appoutlet.some.config.DefaultValueStrategy
 import dev.appoutlet.some.config.NullableStrategy
 import dev.appoutlet.some.config.StringStrategy
 import dev.appoutlet.some.some
 import dev.appoutlet.some.someSetup
+import java.time.Instant
+import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -157,6 +160,24 @@ class SetupIntegrationTest {
         // String should not be UUID anymore (very unlikely to match UUID pattern with Random)
         assertTrue(overriddenResult.items.size in 10..15)
         assertEquals(null, overriddenResult.optional)
+    }
+
+    @Test
+    fun `date time strategy Range applies to java util Date`() {
+        data class Event(val name: String, val happenedAt: Date)
+
+        val min = Instant.parse("2024-01-01T00:00:00Z")
+        val max = Instant.parse("2024-12-31T23:59:59Z")
+        val someWithConfig = someSetup {
+            strategy(DateTimeStrategy.Range(min, max))
+        }
+
+        repeat(100) {
+            val date: Date = someWithConfig<Date>()
+            val event: Event = someWithConfig<Event>()
+            assertTrue(date.toInstant() in min..max)
+            assertTrue(event.happenedAt.toInstant() in min..max)
+        }
     }
 
     @Test
