@@ -7,6 +7,7 @@ Controls the time window of every generated date and time value:
 - `java.time.LocalDate`
 - `java.time.LocalDateTime`
 - `java.time.ZonedDateTime`
+- `java.util.Date`
 
 This strategy is part of the shared API available through both `some-core` and `some-android`.
 
@@ -76,7 +77,8 @@ some {
 
     `DistantPast` and `DistantFuture` reach years around ±1,000,000,000, so `Instant.toEpochMilli()` throws
     `ArithmeticException` for most of their values. Use them only when your code is meant to handle such dates.
-    `LocalDate` and `LocalDateTime` are limited to the range they can represent.
+    `LocalDate` and `LocalDateTime` are limited to the range they can represent, and `java.util.Date` is limited
+    to the epoch millisecond range.
 
 ### `Range`
 
