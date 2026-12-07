@@ -6,6 +6,7 @@ import dev.appoutlet.some.test.defaultTestChain
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import kotlin.random.Random
 import kotlin.reflect.typeOf
 import kotlin.test.Test
@@ -68,6 +69,72 @@ class LocalDateResolverTest {
         val resolver = resolverWith(DateTimeStrategy.Range(Instant.MIN, Instant.MIN.plusSeconds(10)))
 
         assertEquals(LocalDate.MIN, resolver.resolve(typeOf<LocalDate>(), defaultTestChain))
+    }
+
+    @Test
+    fun `LocalDateResolver limits a window beyond LocalDate MAX to LocalDate MAX`() {
+        val resolver = resolverWith(DateTimeStrategy.Range(Instant.MAX.minusSeconds(10), Instant.MAX))
+
+        assertEquals(LocalDate.MAX, resolver.resolve(typeOf<LocalDate>(), defaultTestChain))
+    }
+
+    @Test
+    fun `LocalDateResolver rounds pre-epoch instants down to their UTC day`() {
+        val resolver = resolverWith(
+            DateTimeStrategy.Range(Instant.parse("1969-12-31T12:00:00Z"), Instant.parse("1969-12-31T18:00:00Z"))
+        )
+
+        repeat(20) {
+            assertEquals(LocalDate.of(1969, 12, 31), resolver.resolve(typeOf<LocalDate>(), defaultTestChain))
+        }
+    }
+
+    @Test
+    fun `LocalDateResolver Range includes the day of both bounds`() {
+        val resolver = resolverWith(
+            DateTimeStrategy.Range(Instant.parse("2024-02-01T00:00:00Z"), Instant.parse("2024-02-02T00:00:00Z"))
+        )
+
+        val results = List(200) { resolver.resolve(typeOf<LocalDate>(), defaultTestChain) as LocalDate }.toSet()
+
+        assertEquals(setOf(LocalDate.of(2024, 2, 1), LocalDate.of(2024, 2, 2)), results)
+    }
+
+    @Test
+    fun `LocalDateResolver NearPast generates dates within ten years before today in UTC`() {
+        val resolver = resolverWith(DateTimeStrategy.NearPast)
+
+        repeat(100) {
+            val before = LocalDate.now(ZoneOffset.UTC)
+            val result = resolver.resolve(typeOf<LocalDate>(), defaultTestChain) as LocalDate
+            val after = LocalDate.now(ZoneOffset.UTC)
+            assertTrue(result in before.minusYears(10)..after, "Unexpected $result")
+        }
+    }
+
+    @Test
+    fun `LocalDateResolver NearFuture generates dates within ten years after today in UTC`() {
+        val resolver = resolverWith(DateTimeStrategy.NearFuture)
+
+        repeat(100) {
+            val before = LocalDate.now(ZoneOffset.UTC)
+            val result = resolver.resolve(typeOf<LocalDate>(), defaultTestChain) as LocalDate
+            val after = LocalDate.now(ZoneOffset.UTC)
+            assertTrue(result in before..after.plusYears(10), "Unexpected $result")
+        }
+    }
+
+    @Test
+    fun `LocalDateResolver is reproducible with a seeded random`() {
+        val first = LocalDateResolver(DefaultStrategyProvider(), Random(42))
+        val second = LocalDateResolver(DefaultStrategyProvider(), Random(42))
+
+        repeat(20) {
+            assertEquals(
+                first.resolve(typeOf<LocalDate>(), defaultTestChain),
+                second.resolve(typeOf<LocalDate>(), defaultTestChain),
+            )
+        }
     }
 
     @Test

@@ -1,10 +1,17 @@
 package dev.appoutlet.some.config
 
+import dev.appoutlet.some.someSetup
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class DateTimeStrategyTest {
     @Test
@@ -62,5 +69,31 @@ class DateTimeStrategyTest {
         assertSame(DateTimeStrategy::class, DateTimeStrategy.DistantPast.key)
         assertSame(DateTimeStrategy::class, DateTimeStrategy.DistantFuture.key)
         assertSame(DateTimeStrategy::class, DateTimeStrategy.Range(Instant.MIN, Instant.MAX).key)
+    }
+
+    @Test
+    fun `Range applies to every built-in date and time type through someSetup`() {
+        val min = Instant.parse("2024-03-10T00:00:00Z")
+        val max = Instant.parse("2024-03-12T23:59:59Z")
+        val fixtures = someSetup {
+            strategy(DateTimeStrategy.Range(min, max))
+        }
+        val minDateTime = LocalDateTime.ofInstant(min, ZoneOffset.UTC)
+        val maxDateTime = LocalDateTime.ofInstant(max, ZoneOffset.UTC)
+
+        repeat(50) {
+            assertTrue(fixtures.some<Instant>() in min..max)
+            assertTrue(fixtures.some<kotlin.time.Instant>().epochSeconds in min.epochSecond..max.epochSecond)
+            assertTrue(fixtures.some<LocalDate>() in minDateTime.toLocalDate()..maxDateTime.toLocalDate())
+            assertTrue(fixtures.some<LocalDateTime>() in minDateTime..maxDateTime)
+            assertTrue(fixtures.some<ZonedDateTime>().toInstant() in min..max)
+        }
+    }
+
+    @Test
+    fun `ZoneId is resolvable with the default configuration`() {
+        val fixtures = someSetup { }
+
+        assertTrue(fixtures.some<ZoneId>().id in ZoneId.getAvailableZoneIds())
     }
 }

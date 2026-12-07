@@ -115,6 +115,53 @@ class JavaInstantResolverTest {
     }
 
     @Test
+    fun `Range strategy with fractional min rounds up to the next whole second`() {
+        val min = Instant.parse("2020-01-01T00:00:00.500Z")
+        val max = Instant.parse("2020-01-01T00:00:02Z")
+        val resolver = resolverWith(DateTimeStrategy.Range(min, max))
+
+        val results = List(200) { resolver.next() }.toSet()
+
+        assertEquals(setOf(Instant.parse("2020-01-01T00:00:01Z"), max), results)
+    }
+
+    @Test
+    fun `Range strategy narrower than one second returns min`() {
+        val min = Instant.parse("2020-01-01T00:00:00.200Z")
+        val max = Instant.parse("2020-01-01T00:00:00.800Z")
+        val resolver = resolverWith(DateTimeStrategy.Range(min, max))
+
+        repeat(20) {
+            assertEquals(min, resolver.next())
+        }
+    }
+
+    @Test
+    fun `Range strategy at Instant MIN and Instant MAX does not overflow`() {
+        val lowResolver = resolverWith(DateTimeStrategy.Range(Instant.MIN, Instant.MIN.plusSeconds(1)))
+        val highResolver = resolverWith(DateTimeStrategy.Range(Instant.MAX.minusSeconds(2), Instant.MAX))
+
+        repeat(50) {
+            assertWithin(Instant.MIN, Instant.MIN.plusSeconds(1), lowResolver.next())
+            assertWithin(Instant.MAX.minusSeconds(2), Instant.MAX, highResolver.next())
+        }
+    }
+
+    @Test
+    fun `Range strategy is reproducible with a seeded random`() {
+        val strategy = DateTimeStrategy.Range(
+            Instant.parse("2020-01-01T00:00:00Z"),
+            Instant.parse("2030-01-01T00:00:00Z"),
+        )
+        val first = resolverWith(strategy, Random(7))
+        val second = resolverWith(strategy, Random(7))
+
+        repeat(20) {
+            assertEquals(first.next(), second.next())
+        }
+    }
+
+    @Test
     fun `JavaInstantResolver canResolve detects Instant type`() {
         assertTrue(resolverWith().canResolve(typeOf<Instant>()))
     }
