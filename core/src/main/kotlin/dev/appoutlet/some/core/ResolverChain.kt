@@ -2,7 +2,9 @@ package dev.appoutlet.some.core
 
 import dev.appoutlet.some.config.NullableStrategy
 import dev.appoutlet.some.exception.SomeCircularReferenceException
+import dev.appoutlet.some.exception.SomeMissingSubtypeException
 import dev.appoutlet.some.exception.SomeUnresolvableTypeException
+import kotlin.reflect.KClass
 import kotlin.reflect.KType
 import kotlin.reflect.full.withNullability
 
@@ -55,6 +57,7 @@ class ResolverChain(
      * @param type Type to resolve.
      * @return A generated value for [type], or `null` when nullable circular references are allowed.
      * @throws SomeCircularReferenceException when a circular reference cannot be represented as `null`.
+     * @throws SomeMissingSubtypeException when [type] is a non-sealed interface that no resolver supports.
      * @throws SomeUnresolvableTypeException when no resolver supports [type].
      */
     fun resolve(type: KType): Any? {
@@ -65,7 +68,7 @@ class ResolverChain(
         stack.add(type)
 
         try {
-            val resolver = findResolver(type) ?: throw SomeUnresolvableTypeException(type)
+            val resolver = findResolver(type) ?: throw unresolvableTypeException(type)
             return resolver.resolve(type, this)
         } finally {
             stack.removeAt(stack.lastIndex)
@@ -82,6 +85,22 @@ class ResolverChain(
      * @return The first matching resolver, or `null` when none supports [type].
      */
     private fun findResolver(type: KType): Resolver? = resolvers.find(type)
+
+    /**
+     * Builds the exception thrown when no resolver supports [type].
+     *
+     * A non-sealed interface gets a dedicated message asking for a subtype mapping, since Some has no way to find
+     * its implementations. Every other type gets the generic message.
+     */
+    private fun unresolvableTypeException(type: KType): Exception {
+        val kClass = type.classifier as? KClass<*>
+
+        return if (kClass != null && kClass.java.isInterface && !kClass.isSealed) {
+            SomeMissingSubtypeException(kClass, type)
+        } else {
+            SomeUnresolvableTypeException(type)
+        }
+    }
 
     /**
      * Returns whether [type] would repeat a type already on the resolution stack.

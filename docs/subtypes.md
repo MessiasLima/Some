@@ -37,6 +37,35 @@ A mapping is necessary for abstract classes and non-sealed interfaces because th
 It also gives deterministic control over a sealed hierarchy without changing random selection when no mapping is
 registered.
 
+Some does not search the classpath for implementations. Requesting a non-sealed interface with no mapping or factory
+fails with a `SomeMissingSubtypeException` that names the interface and the configuration it needs:
+
+```kotlin
+interface RangeProvider {
+    fun getMin(dataMin: Double, dataMax: Double): Double
+}
+
+data class CustomRange(val provider: RangeProvider)
+
+someSetup().some<CustomRange>()
+// SomeMissingSubtypeException: No subtype configured for interface RangeProvider. ...
+// Map it to an implementation using subType<RangeProvider, YourImplementation>() in someSetup { ... },
+// or register a factory using factory<RangeProvider> { ... }.
+```
+
+When the implementations cannot be referenced from the test, for example because they are `internal` to another
+module, register a factory that returns a test implementation:
+
+```kotlin
+val someRanges = someSetup {
+    factory<RangeProvider> {
+        object : RangeProvider {
+            override fun getMin(dataMin: Double, dataMax: Double) = dataMin
+        }
+    }
+}
+```
+
 ```kotlin
 abstract class Animal
 data class Dog(val name: String) : Animal()
