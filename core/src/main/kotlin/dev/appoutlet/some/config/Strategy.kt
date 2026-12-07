@@ -6,7 +6,7 @@ import kotlin.reflect.KClass
  * Marker interface for strategy objects that configure fixture generation behavior.
  *
  * All built-in strategies ([NullableStrategy], [StringStrategy], [CollectionStrategy],
- * [FloatStrategy], [ZonedDateTimeStrategy], [DefaultValueStrategy], and [ThrowableStrategy]) implement this
+ * [FloatStrategy], [DateTimeStrategy], [DefaultValueStrategy], and [ThrowableStrategy]) implement this
  * interface. Custom strategies can also be created by implementing [Strategy] and registering them via
  * [SomeConfigBuilder.strategy].
  *

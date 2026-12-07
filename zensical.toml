@@ -22,6 +22,7 @@ nav = [
         "strategies/collection-strategy.md",
         "strategies/float-strategy.md",
         "strategies/default-value-strategy.md",
+        "strategies/date-time-strategy.md",
         "strategies/zoned-date-time-strategy.md",
         "strategies/throwable-strategy.md"
     ] },
