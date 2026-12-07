@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package dev.appoutlet.some.config
 
 import java.time.Instant

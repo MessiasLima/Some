@@ -34,13 +34,14 @@ For types not listed here, register a [custom factory](custom-factories.md) or s
 | `java.util.Optional<T>` | `some<Optional<String>>()` | See [Nullable Strategy](strategies/nullable-strategy.md) |
 | `kotlin.time.Duration` | `some<Duration>()` | |
 | `java.time.Duration` | `some<java.time.Duration>()` | |
-| `kotlin.time.Instant` | `some<Instant>()` | |
-| `java.time.Instant` | `some<java.time.Instant>()` | |
+| `kotlin.time.Instant` | `some<Instant>()` | See [DateTime Strategy](strategies/date-time-strategy.md) |
+| `java.time.Instant` | `some<java.time.Instant>()` | See [DateTime Strategy](strategies/date-time-strategy.md) |
 | `java.math.BigDecimal` | `some<BigDecimal>()` | |
 | `java.math.BigInteger` | `some<BigInteger>()` | |
-| `java.time.LocalDate` | `some<LocalDate>()` | |
-| `java.time.LocalDateTime` | `some<LocalDateTime>()` | |
-| `java.time.ZonedDateTime` | `some<ZonedDateTime>()` | See [ZonedDateTime Strategy](strategies/zoned-date-time-strategy.md) |
+| `java.time.LocalDate` | `some<LocalDate>()` | See [DateTime Strategy](strategies/date-time-strategy.md) |
+| `java.time.LocalDateTime` | `some<LocalDateTime>()` | See [DateTime Strategy](strategies/date-time-strategy.md) |
+| `java.time.ZonedDateTime` | `some<ZonedDateTime>()` | See [DateTime Strategy](strategies/date-time-strategy.md) |
+| `java.time.ZoneId` | `some<ZoneId>()` | Random available JVM zone |
 | `java.lang.Exception` | `some<Exception>()` | See [Throwable Strategy](strategies/throwable-strategy.md) |
 | `java.lang.Throwable` | `some<Throwable>()` | See [Throwable Strategy](strategies/throwable-strategy.md) |
 | **Collections** | | |

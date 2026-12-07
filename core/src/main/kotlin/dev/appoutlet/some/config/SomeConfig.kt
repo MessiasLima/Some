@@ -39,6 +39,7 @@ import dev.appoutlet.some.resolver.StringResolver
 import dev.appoutlet.some.resolver.SubtypeResolver
 import dev.appoutlet.some.resolver.ThrowableResolver
 import dev.appoutlet.some.resolver.ValueClassResolver
+import dev.appoutlet.some.resolver.ZoneIdResolver
 import kotlin.random.Random
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
@@ -131,17 +132,18 @@ data class SomeConfig(
             ShortResolver(random),
             NumberResolver(random),
             KotlinUuidResolver(),
-            KotlinInstantResolver(random),
+            KotlinInstantResolver(strategyProvider, random),
             KotlinDurationResolver(random),
             JavaUuidResolver(),
-            JavaInstantResolver(random),
+            JavaInstantResolver(strategyProvider, random),
             JavaDurationResolver(random),
+            ZoneIdResolver(random),
             JavaZonedDateTimeResolver(strategyProvider, random),
             OptionalResolver(strategyProvider, random),
             BigDecimalResolver(random),
             BigIntegerResolver(random),
-            LocalDateResolver(random),
-            LocalDateTimeResolver(random),
+            LocalDateResolver(strategyProvider, random),
+            LocalDateTimeResolver(strategyProvider, random),
             ListResolver(strategyProvider, random),
             SetResolver(strategyProvider, random),
             MapResolver(strategyProvider, random),
