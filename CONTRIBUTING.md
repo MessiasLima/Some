@@ -22,7 +22,7 @@ Some is a Kotlin JVM library for generating test data. The project uses the foll
 
 Before working on the project, make sure you have the following tools available:
 
-- **JDK 17**: the project uses JVM toolchain 17
+- **JDK 17**: the project uses JVM toolchain 17 (CI also runs the tests on JDK 21 and 25)
 - **Git**: used for version control
 - **Gradle wrapper**: included in the repository as `./gradlew`, so you do not need to install Gradle separately
 
