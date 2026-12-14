@@ -36,6 +36,5 @@ val user = some<User> {
 - [Float Strategy](float-strategy.md)
 - [Default Value Strategy](default-value-strategy.md)
 - [DateTime Strategy](date-time-strategy.md)
-- [ZonedDateTime Strategy](zoned-date-time-strategy.md) (deprecated)
 - [Throwable Strategy](throwable-strategy.md)
 - [URL Strategy](url-strategy.md)
