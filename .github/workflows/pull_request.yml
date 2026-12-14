@@ -31,7 +31,7 @@ jobs:
         run: ./gradlew detekt
 
   test:
-    name: Tests (JDK ${{ matrix.java }})
+    name: Tests on JDK ${{ matrix.java }}
     runs-on: ubuntu-latest
     needs: quality
     strategy:
