@@ -60,6 +60,8 @@ class SomeConfigBuilder {
 
     /**
      * Seed for reproducible random generation.
+     * The same seed gives the same values only for the same Some version and the same code. Upgrading Some, or
+     * changing the generated classes or the calls made, can change them.
      * If null, uses [kotlin.random.Random.Default].
      */
     var seed: Long? = null

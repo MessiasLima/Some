@@ -52,7 +52,7 @@ The configuration DSL is intentionally small:
 
 | Setting | Purpose |
 |---------|---------|
-| `seed = ...` | Reproduce the same generated values across runs |
+| `seed = ...` | Reproduce the same generated values for an unchanged setup ([what a seed guarantees](#what-a-seed-guarantees)) |
 | `strategy(...)` | Override how a built-in type is generated |
 | `factory(...)` | Override generation for a class or an exact type |
 | `subType(...)` | Force a specific concrete subtype when a supertype is requested |
@@ -78,7 +78,7 @@ val stillNeverNull: Person = baseSome()
 
 ## Reproducible Data
 
-Set `seed` when a test should produce the same values every run.
+Set `seed` when a test should produce predictable values.
 
 ```kotlin
 val some1 = someSetup { seed = 12345L }
@@ -88,6 +88,26 @@ some1<User>() == some2<User>()  // true
 ```
 
 Without a seed, values can vary between runs.
+
+### What a seed guarantees
+
+A seed makes generation predictable for a fixed setup only: the same seed, the same Some version and the same code
+produce the same values in the same order. Use it to rerun a failing test and get back the exact data that broke it.
+
+A seed does **not** keep values stable when anything changes. Any of the following can change the values a seed
+produces:
+
+- **Upgrading Some**, including patch and minor releases. A resolver may start using a different range, string
+  length or default.
+- **Changing the generated classes**, for example adding, removing or reordering constructor parameters.
+- **Changing the test code**, for example adding a strategy, factory or property override, or calling the same
+  `someSetup` instance in a different order or with an extra call before an existing one. Calls on one instance share
+  a single random source, so each call shifts the values of the calls after it.
+- **Upgrading Kotlin or the JDK**. Kotlin only guarantees the same `Random(seed)` sequence within one runtime
+  version, and the JDK decides which time zones exist.
+
+Do not snapshot seeded output or hard-code values copied from it. Assert on properties of the generated data instead,
+and pin the values a test depends on with `factory(...)` or `property(...)`.
 
 ## Related Docs
 

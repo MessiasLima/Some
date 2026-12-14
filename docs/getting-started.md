@@ -93,7 +93,7 @@ class WelcomeEmailTest {
 
 ### Basic configuration
 
-When you need control over the generated data, pass a config lambda to `some`. The seed guarantees reproducibility, `StringStrategy.Readable` makes failures easier to debug, and `CollectionStrategy(2..4)` limits list sizes to a known range:
+When you need control over the generated data, pass a config lambda to `some`. A seed reproduces the same values while your code and Some version stay the same, `StringStrategy.Readable` makes failures easier to debug, and `CollectionStrategy(2..4)` limits list sizes to a known range:
 
 ```kotlin
 val user = some<User> {
