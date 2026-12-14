@@ -12,6 +12,8 @@ Once `some-android` is on your test classpath, `some<Uri>()` works without custo
 
     `UriStrategy` is part of `some-android`. It is not available from `some-core`.
 
+    It only affects `android.net.Uri`. For `java.net.URI` and `java.net.URL`, see [URL Strategy](../strategies/url-strategy.md).
+
 ## Basic usage
 
 ```kotlin

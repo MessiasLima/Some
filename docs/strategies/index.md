@@ -26,7 +26,7 @@ val user = some<User> {
 | `DefaultValueStrategy` | `DefaultValueStrategy.UseDefault` | Uses Kotlin defaults for optional constructor parameters |
 | `DateTimeStrategy` | `DateTimeStrategy.Default` | `Instant`, `LocalDate`, `LocalDateTime` and `ZonedDateTime` values from 1970-01-01 to 2100-01-01 (UTC) |
 | `ThrowableStrategy` | `ThrowableStrategy()` | Random exception message without a cause |
-| `UrlStrategy` | `UrlStrategy.Random` | `java.net.URL` values with a random `http`, `https` or `file` scheme |
+| `UrlStrategy` | `UrlStrategy.Random` | `java.net.URL` and `java.net.URI` values with a random `http`, `https` or `file` scheme |
 
 ## Available strategies
 

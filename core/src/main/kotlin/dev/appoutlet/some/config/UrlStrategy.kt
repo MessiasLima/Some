@@ -1,9 +1,10 @@
 package dev.appoutlet.some.config
 
 /**
- * Strategy for generating [java.net.URL] values.
+ * Strategy for generating [java.net.URL] and [java.net.URI] values.
  *
- * Every generated URL is absolute and has a non-empty host. The strategy only selects the scheme.
+ * Every generated URL or URI is absolute and has a non-empty host. The strategy only selects the scheme, and the
+ * same setting applies to both types.
  *
  * Available strategies:
  * - [Random] – generates URLs with any scheme from `[http, https, file]` (default)
