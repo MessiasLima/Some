@@ -132,7 +132,9 @@ class MyTypeResolverTest {
 Order matters - first match wins:
 1. CustomTypeFactoryResolver (user overrides)
 2. NullableResolver
-3. ObjectResolver, EnumResolver, SealedClassResolver, ValueClassResolver
+3. ObjectResolver, EnumResolver, ZoneIdResolver, ZoneOffsetResolver, SealedClassResolver, ValueClassResolver
+   - **JDK types that are `sealed` on some JDK versions** (e.g. `java.time.ZoneId` on JDK 25) must be resolved
+     *before* SealedClassResolver, or it picks a JDK-internal subclass that the module system won't let us construct.
 4. Primitive resolvers (String, Int, Long, etc.)
 5. **Kotlin native types FIRST** (KotlinUuidResolver, KotlinInstantResolver, KotlinDurationResolver)
 6. **Java types SECOND** (JavaUuidResolver, JavaInstantResolver, JavaDurationResolver, JavaZonedDateTimeResolver)

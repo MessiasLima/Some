@@ -41,6 +41,7 @@ import dev.appoutlet.some.resolver.SubtypeResolver
 import dev.appoutlet.some.resolver.ThrowableResolver
 import dev.appoutlet.some.resolver.ValueClassResolver
 import dev.appoutlet.some.resolver.ZoneIdResolver
+import dev.appoutlet.some.resolver.ZoneOffsetResolver
 import kotlin.random.Random
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
@@ -119,6 +120,8 @@ data class SomeConfig(
             SubtypeResolver(subTypes),
             ObjectResolver(),
             EnumResolver(random),
+            ZoneIdResolver(random),
+            ZoneOffsetResolver(random),
             SealedClassResolver(random),
             ValueClassResolver(),
             ThrowableResolver(strategyProvider, random),
@@ -138,7 +141,6 @@ data class SomeConfig(
             JavaUuidResolver(),
             JavaInstantResolver(strategyProvider, random),
             JavaDurationResolver(random),
-            ZoneIdResolver(random),
             JavaZonedDateTimeResolver(strategyProvider, random),
             OptionalResolver(strategyProvider, random),
             BigDecimalResolver(random),

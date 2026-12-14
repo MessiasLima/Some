@@ -1,10 +1,17 @@
 package dev.appoutlet.some.config
 
 import dev.appoutlet.some.core.ResolverChain
+import dev.appoutlet.some.resolver.SealedClassResolver
+import dev.appoutlet.some.resolver.ZoneIdResolver
+import dev.appoutlet.some.resolver.ZoneOffsetResolver
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlin.reflect.typeOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 val String.extensionPropertyForSomeConfigTest: Int
     get() = length
@@ -76,6 +83,17 @@ class SomeConfigTest {
         assertFailsWith<IllegalStateException> {
             SomeConfigBuilder().property(property) { 1 }
         }
+    }
+
+    @Test
+    fun `zone resolvers handle zone types before SealedClassResolver`() {
+        val resolvers = SomeConfig().buildResolvers()
+
+        assertIs<ZoneIdResolver>(resolvers.first { it.canResolve(typeOf<ZoneId>()) })
+        assertIs<ZoneOffsetResolver>(resolvers.first { it.canResolve(typeOf<ZoneOffset>()) })
+        assertTrue(
+            resolvers.indexOfFirst { it is ZoneIdResolver } < resolvers.indexOfFirst { it is SealedClassResolver },
+        )
     }
 
     @Test
