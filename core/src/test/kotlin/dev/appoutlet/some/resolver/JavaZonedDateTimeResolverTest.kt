@@ -1,14 +1,8 @@
-@file:Suppress("DEPRECATION")
-
 package dev.appoutlet.some.resolver
 
 import dev.appoutlet.some.config.DateTimeStrategy
 import dev.appoutlet.some.config.DefaultStrategyProvider
-import dev.appoutlet.some.config.NullableStrategy
 import dev.appoutlet.some.config.Strategy
-import dev.appoutlet.some.config.ZonedDateTimeStrategy
-import dev.appoutlet.some.config.buildSomeConfig
-import dev.appoutlet.some.core.ResolverChain
 import dev.appoutlet.some.someSetup
 import dev.appoutlet.some.test.defaultTestChain
 import java.time.Instant
@@ -90,6 +84,27 @@ class JavaZonedDateTimeResolverTest {
     }
 
     @Test
+    fun `DateTimeStrategy DistantPast generates values until now`() {
+        val resolver = resolverWith(DateTimeStrategy.DistantPast)
+
+        repeat(100) {
+            val result = resolver.resolve(typeOf<ZonedDateTime>(), defaultTestChain) as ZonedDateTime
+            assertWithin(Instant.MIN, Instant.now(), result)
+        }
+    }
+
+    @Test
+    fun `DateTimeStrategy DistantFuture generates values from now`() {
+        val resolver = resolverWith(DateTimeStrategy.DistantFuture)
+
+        repeat(100) {
+            val before = Instant.now()
+            val result = resolver.resolve(typeOf<ZonedDateTime>(), defaultTestChain) as ZonedDateTime
+            assertWithin(before, Instant.MAX, result)
+        }
+    }
+
+    @Test
     fun `DateTimeStrategy NearPast generates values within ten years before now`() {
         val resolver = resolverWith(DateTimeStrategy.NearPast)
 
@@ -132,10 +147,12 @@ class JavaZonedDateTimeResolverTest {
 
         listOf(earliest, latest).forEach { (min, max) ->
             offsets.forEach { offset ->
-                val resolver = resolverWith(ZonedDateTimeStrategy.Range(min, max, offset))
+                val fixtures = someSetup {
+                    strategy(DateTimeStrategy.Range(min, max))
+                    factory(ZoneId::class) { offset }
+                }
                 repeat(20) {
-                    val result = resolver.resolve(typeOf<ZonedDateTime>(), defaultTestChain) as ZonedDateTime
-                    assertEquals(offset, result.zone)
+                    assertEquals(offset, fixtures.some<ZonedDateTime>().zone)
                 }
             }
         }
@@ -173,138 +190,6 @@ class JavaZonedDateTimeResolverTest {
 
         repeat(20) {
             assertEquals(first.some<ZonedDateTime>(), second.some<ZonedDateTime>())
-        }
-    }
-
-    @Test
-    fun `legacy ZonedDateTimeStrategy takes precedence over DateTimeStrategy`() {
-        val min = Instant.parse("2020-01-01T00:00:00Z")
-        val max = Instant.parse("2025-01-01T00:00:00Z")
-        val resolver = resolverWith(
-            DateTimeStrategy.DistantFuture,
-            ZonedDateTimeStrategy.Range(min, max),
-        )
-
-        repeat(100) {
-            assertWithin(min, max, resolver.resolve(typeOf<ZonedDateTime>(), defaultTestChain) as ZonedDateTime)
-        }
-    }
-
-    @Test
-    fun `legacy Default strategy uses the realistic default window`() {
-        val resolver = resolverWith(ZonedDateTimeStrategy.Default)
-
-        repeat(100) {
-            val result = resolver.resolve(typeOf<ZonedDateTime>(), defaultTestChain) as ZonedDateTime
-            assertWithin(DateTimeStrategy.Default.min, DateTimeStrategy.Default.max, result)
-        }
-    }
-
-    @Test
-    fun `legacy NearPast strategy generates values within ten years before now`() {
-        val resolver = resolverWith(ZonedDateTimeStrategy.NearPast)
-
-        repeat(100) {
-            val before = Instant.now()
-            val result = resolver.resolve(typeOf<ZonedDateTime>(), defaultTestChain) as ZonedDateTime
-            val after = Instant.now()
-            assertWithin(before.atZone(ZoneOffset.UTC).minusYears(10).toInstant(), after, result)
-        }
-    }
-
-    @Test
-    fun `legacy NearFuture strategy generates values within ten years after now`() {
-        val resolver = resolverWith(ZonedDateTimeStrategy.NearFuture)
-
-        repeat(100) {
-            val before = Instant.now()
-            val result = resolver.resolve(typeOf<ZonedDateTime>(), defaultTestChain) as ZonedDateTime
-            val after = Instant.now()
-            assertWithin(before.minusSeconds(1), after.atZone(ZoneOffset.UTC).plusYears(10).toInstant(), result)
-        }
-    }
-
-    @Test
-    fun `legacy Range strategy with zoneId uses supplied zone`() {
-        val min = Instant.parse("2020-01-01T00:00:00Z")
-        val max = Instant.parse("2025-01-01T00:00:00Z")
-        val zoneId = ZoneId.of("America/Sao_Paulo")
-        val resolver = resolverWith(ZonedDateTimeStrategy.Range(min, max, zoneId))
-
-        repeat(50) {
-            val result = resolver.resolve(typeOf<ZonedDateTime>(), defaultTestChain) as ZonedDateTime
-            assertEquals(zoneId, result.zone)
-            assertWithin(min, max, result)
-        }
-    }
-
-    @Test
-    fun `legacy DistantPast strategy generates values until now`() {
-        val resolver = resolverWith(DateTimeStrategy.NearFuture, ZonedDateTimeStrategy.DistantPast)
-
-        repeat(100) {
-            val result = resolver.resolve(typeOf<ZonedDateTime>(), defaultTestChain) as ZonedDateTime
-            assertWithin(Instant.MIN, Instant.now(), result)
-        }
-    }
-
-    @Test
-    fun `legacy DistantFuture strategy generates values from now`() {
-        val resolver = resolverWith(DateTimeStrategy.NearPast, ZonedDateTimeStrategy.DistantFuture)
-
-        repeat(100) {
-            val before = Instant.now()
-            val result = resolver.resolve(typeOf<ZonedDateTime>(), defaultTestChain) as ZonedDateTime
-            assertWithin(before, Instant.MAX, result)
-        }
-    }
-
-    @Test
-    fun `legacy Range strategy without zoneId resolves the zone through the ZoneId factory`() {
-        val min = Instant.parse("2020-01-01T00:00:00Z")
-        val max = Instant.parse("2025-01-01T00:00:00Z")
-        val zoneId = ZoneId.of("Asia/Tokyo")
-        val fixtures = someSetup {
-            strategy(ZonedDateTimeStrategy.Range(min, max))
-            factory(ZoneId::class) { zoneId }
-        }
-
-        repeat(50) {
-            val result = fixtures.some<ZonedDateTime>()
-            assertEquals(zoneId, result.zone)
-            assertWithin(min, max, result)
-        }
-    }
-
-    @Test
-    fun `legacy Range zoneId takes precedence over a ZoneId factory`() {
-        val min = Instant.parse("2020-01-01T00:00:00Z")
-        val max = Instant.parse("2025-01-01T00:00:00Z")
-        val strategyZone = ZoneId.of("America/Sao_Paulo")
-        val fixtures = someSetup {
-            strategy(ZonedDateTimeStrategy.Range(min, max, strategyZone))
-            factory(ZoneId::class) { ZoneId.of("Asia/Tokyo") }
-        }
-
-        repeat(50) {
-            assertEquals(strategyZone, fixtures.some<ZonedDateTime>().zone)
-        }
-    }
-
-    @Test
-    fun `legacy ZonedDateTimeStrategy integrates with SomeConfig`() {
-        val min = Instant.parse("2020-01-01T00:00:00Z")
-        val max = Instant.parse("2025-01-01T00:00:00Z")
-        val zoneId = ZoneId.of("Europe/London")
-        val config = buildSomeConfig {
-            strategy(ZonedDateTimeStrategy.Range(min, max, zoneId))
-        }
-        val chain = ResolverChain(config.buildResolvers(), config[NullableStrategy::class])
-
-        repeat(50) {
-            val result = chain.resolve(typeOf<ZonedDateTime>()) as ZonedDateTime
-            assertEquals(zoneId, result.zone)
-            assertWithin(min, max, result)
         }
     }
 }
