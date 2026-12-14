@@ -45,3 +45,6 @@ bin/
 ### OpenCode ###
 .opencode/*
 !.opencode/agents
+
+### Claude Code ###
+.claude/worktrees/
