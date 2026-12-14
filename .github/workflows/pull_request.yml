@@ -30,6 +30,9 @@ jobs:
       - name: Run detekt
         run: ./gradlew detekt
 
+      - name: Check public API against committed dumps
+        run: ./gradlew checkKotlinAbi
+
   test:
     name: Tests on JDK ${{ matrix.java }}
     runs-on: ubuntu-latest

@@ -31,7 +31,28 @@ where each Resolver handles specific types.
 
 # Run tests with fresh execution (ignore cache)
 ./gradlew test --rerun-tasks
+
+# Check the public API of every published module against its committed dump
+./gradlew checkKotlinAbi
+
+# Regenerate the API dumps after an intended public API change
+./gradlew updateKotlinAbi
 ```
+
+### Public API dumps
+
+Every published module has a committed dump of its public API in `<module>/api/<module>.api`. CI runs
+`checkKotlinAbi` on every pull request and before every release, and fails when the public API differs from the dump.
+
+- After an **intended** public API change (adding, removing or changing a public or `@PublishedApi` declaration),
+  run `./gradlew updateKotlinAbi` and commit the updated `.api` files with the change. Reviewers check the dump diff.
+- If `checkKotlinAbi` fails and you did not mean to change the public API, fix the code (usually a missing
+  `internal`) instead of updating the dump.
+- Kotlin/JVM modules use KGP's built-in ABI validation (configured in the root `build.gradle.kts`). The `android`
+  module uses the `dev.appoutlet.some.android-abi-validation` plugin in `build-logic/`, because KGP's ABI validation
+  does not support AGP's built-in Kotlin yet. It dumps the `release` variant with the same ABI tools.
+- `inline reified` functions are not part of the binary ABI, so they do not appear in dumps (`kotest.api` is empty
+  for this reason). Changes to them are not caught by `checkKotlinAbi`, so review them by hand.
 
 ---
 
