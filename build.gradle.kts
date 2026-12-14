@@ -31,16 +31,6 @@ subprojects {
             config.setFrom(rootProject.files("config/detekt/detekt.yml"))
         }
     }
-
-    // Public API dumps for the Kotlin/JVM modules (`checkKotlinAbi` / `updateKotlinAbi`).
-    // The Android module applies `dev.appoutlet.some.android-abi-validation` from build-logic instead,
-    // because KGP's ABI validation does not support AGP's built-in Kotlin yet.
-    plugins.withId("org.jetbrains.kotlin.jvm") {
-        extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
-            @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
-            abiValidation()
-        }
-    }
 }
 
 tasks.named("prepareKotlinBuildScriptModel") {

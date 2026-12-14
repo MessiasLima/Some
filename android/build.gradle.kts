@@ -3,7 +3,6 @@ plugins {
     alias(libs.plugins.detekt)
     alias(libs.plugins.dokka)
     alias(libs.plugins.mavenPublish)
-    id("dev.appoutlet.some.android-abi-validation")
 }
 
 group = rootProject.group

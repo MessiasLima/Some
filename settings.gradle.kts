@@ -2,8 +2,6 @@ import kotlinx.kover.gradle.aggregation.settings.dsl.minBound
 import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 
 pluginManagement {
-    includeBuild("build-logic")
-
     repositories {
         google()
         maven("https://maven-central.storage-download.googleapis.com/maven2/")

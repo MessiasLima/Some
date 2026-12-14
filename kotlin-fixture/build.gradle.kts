@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+
 plugins {
     alias(libs.plugins.detekt)
     alias(libs.plugins.dokka)
@@ -21,8 +23,10 @@ dependencies {
     detektPlugins(libs.detekt.formatting)
 }
 
+@OptIn(ExperimentalAbiValidation::class)
 kotlin {
     jvmToolchain(17)
+    abiValidation()
 }
 
 tasks.test {
