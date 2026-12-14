@@ -1,0 +1,22 @@
+public final class dev/appoutlet/some/retrofit/RetrofitResolverProvider : dev/appoutlet/some/core/ResolverProvider {
+	public fun <init> ()V
+	public fun createResolvers (Ldev/appoutlet/some/core/StrategyProvider;Lkotlin/random/Random;)Ljava/util/List;
+}
+
+public final class dev/appoutlet/some/retrofit/SomeErrorResponseKt {
+	public static final synthetic fun someErrorResponse ()Lretrofit2/Response;
+	public static final synthetic fun someErrorResponse (I)Lretrofit2/Response;
+	public static final synthetic fun someErrorResponse (ILjava/lang/String;)Lretrofit2/Response;
+	public static final synthetic fun someErrorResponse (ILjava/lang/String;Lokhttp3/Protocol;)Lretrofit2/Response;
+	public static final synthetic fun someErrorResponse (ILjava/lang/String;Lokhttp3/Protocol;Lokhttp3/Headers;)Lretrofit2/Response;
+}
+
+public final class dev/appoutlet/some/retrofit/SomeResponseKt {
+	public static final fun defaultRequest ()Lokhttp3/Request;
+	public static final synthetic fun someResponse ()Lretrofit2/Response;
+	public static final synthetic fun someResponse (I)Lretrofit2/Response;
+	public static final synthetic fun someResponse (ILjava/lang/String;)Lretrofit2/Response;
+	public static final synthetic fun someResponse (ILjava/lang/String;Lokhttp3/Protocol;)Lretrofit2/Response;
+	public static final synthetic fun someResponse (ILjava/lang/String;Lokhttp3/Protocol;Lokhttp3/Headers;)Lretrofit2/Response;
+}
+

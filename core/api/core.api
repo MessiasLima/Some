@@ -1,0 +1,457 @@
+public final class dev/appoutlet/some/Some {
+	public final fun getConfig ()Ldev/appoutlet/some/config/SomeConfig;
+	public final fun resolve (Lkotlin/reflect/KType;)Ljava/lang/Object;
+	public final fun resolveWithOverrides (Lkotlin/reflect/KType;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+}
+
+public final class dev/appoutlet/some/SomeKt {
+	public static final fun someDefault (Lkotlin/reflect/KType;)Ljava/lang/Object;
+	public static final fun someSetup (Lkotlin/jvm/functions/Function1;)Ldev/appoutlet/some/Some;
+	public static synthetic fun someSetup$default (Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/appoutlet/some/Some;
+}
+
+public final class dev/appoutlet/some/config/CollectionStrategy : dev/appoutlet/some/config/Strategy {
+	public static final field Companion Ldev/appoutlet/some/config/CollectionStrategy$Companion;
+	public fun <init> ()V
+	public fun <init> (I)V
+	public fun <init> (Lkotlin/ranges/IntRange;)V
+	public synthetic fun <init> (Lkotlin/ranges/IntRange;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlin/ranges/IntRange;
+	public final fun copy (Lkotlin/ranges/IntRange;)Ldev/appoutlet/some/config/CollectionStrategy;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/config/CollectionStrategy;Lkotlin/ranges/IntRange;ILjava/lang/Object;)Ldev/appoutlet/some/config/CollectionStrategy;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public final fun getSizeRange ()Lkotlin/ranges/IntRange;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/CollectionStrategy$Companion {
+	public final fun getDefault ()Ldev/appoutlet/some/config/CollectionStrategy;
+}
+
+public abstract interface class dev/appoutlet/some/config/DateTimeStrategy : dev/appoutlet/some/config/Strategy {
+	public static final field Companion Ldev/appoutlet/some/config/DateTimeStrategy$Companion;
+	public fun getKey ()Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/DateTimeStrategy$Companion {
+	public final fun getDefault ()Ldev/appoutlet/some/config/DateTimeStrategy;
+}
+
+public final class dev/appoutlet/some/config/DateTimeStrategy$Default : dev/appoutlet/some/config/DateTimeStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/DateTimeStrategy$Default;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public final fun getMax ()Ljava/time/Instant;
+	public final fun getMin ()Ljava/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/DateTimeStrategy$DefaultImpls {
+	public static fun getKey (Ldev/appoutlet/some/config/DateTimeStrategy;)Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/DateTimeStrategy$DistantFuture : dev/appoutlet/some/config/DateTimeStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/DateTimeStrategy$DistantFuture;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/DateTimeStrategy$DistantPast : dev/appoutlet/some/config/DateTimeStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/DateTimeStrategy$DistantPast;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/DateTimeStrategy$NearFuture : dev/appoutlet/some/config/DateTimeStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/DateTimeStrategy$NearFuture;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/DateTimeStrategy$NearPast : dev/appoutlet/some/config/DateTimeStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/DateTimeStrategy$NearPast;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/DateTimeStrategy$Range : dev/appoutlet/some/config/DateTimeStrategy {
+	public fun <init> (Ljava/time/Instant;Ljava/time/Instant;)V
+	public final fun component1 ()Ljava/time/Instant;
+	public final fun component2 ()Ljava/time/Instant;
+	public final fun copy (Ljava/time/Instant;Ljava/time/Instant;)Ldev/appoutlet/some/config/DateTimeStrategy$Range;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/config/DateTimeStrategy$Range;Ljava/time/Instant;Ljava/time/Instant;ILjava/lang/Object;)Ldev/appoutlet/some/config/DateTimeStrategy$Range;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public final fun getMax ()Ljava/time/Instant;
+	public final fun getMin ()Ljava/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/appoutlet/some/config/DefaultValueStrategy : dev/appoutlet/some/config/Strategy {
+	public static final field Companion Ldev/appoutlet/some/config/DefaultValueStrategy$Companion;
+	public fun getKey ()Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/DefaultValueStrategy$Companion {
+	public final fun getDefault ()Ldev/appoutlet/some/config/DefaultValueStrategy;
+}
+
+public final class dev/appoutlet/some/config/DefaultValueStrategy$DefaultImpls {
+	public static fun getKey (Ldev/appoutlet/some/config/DefaultValueStrategy;)Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/DefaultValueStrategy$Generate : dev/appoutlet/some/config/DefaultValueStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/DefaultValueStrategy$Generate;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/DefaultValueStrategy$Random : dev/appoutlet/some/config/DefaultValueStrategy {
+	public fun <init> ()V
+	public fun <init> (F)V
+	public synthetic fun <init> (FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun copy (F)Ldev/appoutlet/some/config/DefaultValueStrategy$Random;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/config/DefaultValueStrategy$Random;FILjava/lang/Object;)Ldev/appoutlet/some/config/DefaultValueStrategy$Random;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public final fun getProbability ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/DefaultValueStrategy$UseDefault : dev/appoutlet/some/config/DefaultValueStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/DefaultValueStrategy$UseDefault;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/FloatStrategy : dev/appoutlet/some/config/Strategy {
+	public static final field Companion Ldev/appoutlet/some/config/FloatStrategy$Companion;
+	public fun <init> ()V
+	public fun <init> (F)V
+	public fun <init> (Lkotlin/ranges/ClosedFloatingPointRange;)V
+	public synthetic fun <init> (Lkotlin/ranges/ClosedFloatingPointRange;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public final fun copy (Lkotlin/ranges/ClosedFloatingPointRange;)Ldev/appoutlet/some/config/FloatStrategy;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/config/FloatStrategy;Lkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/Object;)Ldev/appoutlet/some/config/FloatStrategy;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public final fun getRange ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/FloatStrategy$Companion {
+	public final fun getDefault ()Ldev/appoutlet/some/config/FloatStrategy;
+}
+
+public abstract interface class dev/appoutlet/some/config/NullableStrategy : dev/appoutlet/some/config/Strategy {
+	public static final field Companion Ldev/appoutlet/some/config/NullableStrategy$Companion;
+	public fun getKey ()Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/NullableStrategy$AlwaysNull : dev/appoutlet/some/config/NullableStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/NullableStrategy$AlwaysNull;
+	public fun getKey ()Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/NullableStrategy$Companion {
+	public final fun getDefault ()Ldev/appoutlet/some/config/NullableStrategy;
+}
+
+public final class dev/appoutlet/some/config/NullableStrategy$DefaultImpls {
+	public static fun getKey (Ldev/appoutlet/some/config/NullableStrategy;)Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/NullableStrategy$NeverNull : dev/appoutlet/some/config/NullableStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/NullableStrategy$NeverNull;
+	public fun getKey ()Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/NullableStrategy$NullOnCircularReference : dev/appoutlet/some/config/NullableStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/NullableStrategy$NullOnCircularReference;
+	public fun getKey ()Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/NullableStrategy$Random : dev/appoutlet/some/config/NullableStrategy {
+	public fun <init> ()V
+	public fun <init> (D)V
+	public synthetic fun <init> (DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun copy (D)Ldev/appoutlet/some/config/NullableStrategy$Random;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/config/NullableStrategy$Random;DILjava/lang/Object;)Ldev/appoutlet/some/config/NullableStrategy$Random;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public final fun getProbability ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/SomeConfig : dev/appoutlet/some/core/StrategyProvider {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;Ljava/lang/Long;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/lang/Long;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/Long;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;Ljava/lang/Long;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Ldev/appoutlet/some/config/SomeConfig;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/config/SomeConfig;Ljava/util/Map;Ljava/lang/Long;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Ldev/appoutlet/some/config/SomeConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun get (Lkotlin/reflect/KClass;)Ldev/appoutlet/some/config/Strategy;
+	public final fun getPropertyFactories ()Ljava/util/Map;
+	public final fun getSeed ()Ljava/lang/Long;
+	public final fun getStrategies ()Ljava/util/Map;
+	public final fun getSubTypes ()Ljava/util/Map;
+	public final fun getTypeFactories ()Ljava/util/Map;
+	public fun hashCode ()I
+	public final fun toBuilder ()Ldev/appoutlet/some/config/SomeConfigBuilder;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/SomeConfigBuilder {
+	public fun <init> ()V
+	public final fun build ()Ldev/appoutlet/some/config/SomeConfig;
+	public final fun factory (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;)V
+	public final fun factory (Lkotlin/reflect/KType;Lkotlin/jvm/functions/Function1;)V
+	public final fun getSeed ()Ljava/lang/Long;
+	public final fun property (Lkotlin/reflect/KProperty1;Lkotlin/jvm/functions/Function1;)V
+	public final fun setSeed (Ljava/lang/Long;)V
+	public final fun strategy (Ldev/appoutlet/some/config/Strategy;)V
+	public final fun subType (Lkotlin/reflect/KClass;Lkotlin/reflect/KClass;)V
+}
+
+public final class dev/appoutlet/some/config/SomeConfigBuilderKt {
+	public static final fun buildSomeConfig (Lkotlin/jvm/functions/Function1;)Ldev/appoutlet/some/config/SomeConfig;
+	public static synthetic fun buildSomeConfig$default (Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/appoutlet/some/config/SomeConfig;
+}
+
+public abstract interface class dev/appoutlet/some/config/Strategy {
+	public abstract fun getKey ()Lkotlin/reflect/KClass;
+}
+
+public abstract interface class dev/appoutlet/some/config/StringStrategy : dev/appoutlet/some/config/Strategy {
+	public static final field Companion Ldev/appoutlet/some/config/StringStrategy$Companion;
+	public fun getKey ()Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/StringStrategy$Companion {
+	public final fun getDefault ()Ldev/appoutlet/some/config/StringStrategy;
+}
+
+public final class dev/appoutlet/some/config/StringStrategy$Constant : dev/appoutlet/some/config/StringStrategy {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/appoutlet/some/config/StringStrategy$Constant;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/config/StringStrategy$Constant;Ljava/lang/String;ILjava/lang/Object;)Ldev/appoutlet/some/config/StringStrategy$Constant;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/StringStrategy$DefaultImpls {
+	public static fun getKey (Ldev/appoutlet/some/config/StringStrategy;)Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/StringStrategy$Random : dev/appoutlet/some/config/StringStrategy {
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/appoutlet/some/config/StringStrategy$Random;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/config/StringStrategy$Random;IILjava/lang/Object;)Ldev/appoutlet/some/config/StringStrategy$Random;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public final fun getLength ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/StringStrategy$Readable : dev/appoutlet/some/config/StringStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/StringStrategy$Readable;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/StringStrategy$Uuid : dev/appoutlet/some/config/StringStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/StringStrategy$Uuid;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/ThrowableStrategy : dev/appoutlet/some/config/Strategy {
+	public static final field Companion Ldev/appoutlet/some/config/ThrowableStrategy$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/appoutlet/some/config/StringStrategy;Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy;)V
+	public synthetic fun <init> (Ldev/appoutlet/some/config/StringStrategy;Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/appoutlet/some/config/StringStrategy;
+	public final fun component2 ()Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy;
+	public final fun copy (Ldev/appoutlet/some/config/StringStrategy;Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy;)Ldev/appoutlet/some/config/ThrowableStrategy;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/config/ThrowableStrategy;Ldev/appoutlet/some/config/StringStrategy;Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy;ILjava/lang/Object;)Ldev/appoutlet/some/config/ThrowableStrategy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCauseStrategy ()Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy;
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public final fun getMessageStrategy ()Ldev/appoutlet/some/config/StringStrategy;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/appoutlet/some/config/ThrowableStrategy$CauseStrategy {
+}
+
+public final class dev/appoutlet/some/config/ThrowableStrategy$CauseStrategy$Cause : dev/appoutlet/some/config/ThrowableStrategy$CauseStrategy {
+	public fun <init> (Ljava/lang/Throwable;)V
+	public final fun component1 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/Throwable;)Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy$Cause;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy$Cause;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy$Cause;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getThrowable ()Ljava/lang/Throwable;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/ThrowableStrategy$CauseStrategy$Generate : dev/appoutlet/some/config/ThrowableStrategy$CauseStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy$Generate;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/ThrowableStrategy$CauseStrategy$Null : dev/appoutlet/some/config/ThrowableStrategy$CauseStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/ThrowableStrategy$CauseStrategy$Null;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/ThrowableStrategy$Companion {
+	public final fun getDefault ()Ldev/appoutlet/some/config/ThrowableStrategy;
+}
+
+public abstract interface class dev/appoutlet/some/config/UrlStrategy : dev/appoutlet/some/config/Strategy {
+	public static final field Companion Ldev/appoutlet/some/config/UrlStrategy$Companion;
+	public fun getKey ()Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/UrlStrategy$Companion {
+	public final fun getDefault ()Ldev/appoutlet/some/config/UrlStrategy;
+}
+
+public final class dev/appoutlet/some/config/UrlStrategy$DefaultImpls {
+	public static fun getKey (Ldev/appoutlet/some/config/UrlStrategy;)Lkotlin/reflect/KClass;
+}
+
+public final class dev/appoutlet/some/config/UrlStrategy$File : dev/appoutlet/some/config/UrlStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/UrlStrategy$File;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/UrlStrategy$Http : dev/appoutlet/some/config/UrlStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/UrlStrategy$Http;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/UrlStrategy$Https : dev/appoutlet/some/config/UrlStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/UrlStrategy$Https;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/config/UrlStrategy$Random : dev/appoutlet/some/config/UrlStrategy {
+	public static final field INSTANCE Ldev/appoutlet/some/config/UrlStrategy$Random;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getKey ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/appoutlet/some/core/FixtureContext {
+	public fun <init> (Lkotlin/random/Random;Ljava/util/List;Ldev/appoutlet/some/core/StrategyProvider;)V
+	public final fun component1 ()Lkotlin/random/Random;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ldev/appoutlet/some/core/StrategyProvider;
+	public final fun copy (Lkotlin/random/Random;Ljava/util/List;Ldev/appoutlet/some/core/StrategyProvider;)Ldev/appoutlet/some/core/FixtureContext;
+	public static synthetic fun copy$default (Ldev/appoutlet/some/core/FixtureContext;Lkotlin/random/Random;Ljava/util/List;Ldev/appoutlet/some/core/StrategyProvider;ILjava/lang/Object;)Ldev/appoutlet/some/core/FixtureContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRandom ()Lkotlin/random/Random;
+	public final fun getResolutionStack ()Ljava/util/List;
+	public final fun getStrategyProvider ()Ldev/appoutlet/some/core/StrategyProvider;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/appoutlet/some/core/Resolver {
+	public abstract fun canResolve (Lkotlin/reflect/KType;)Z
+	public abstract fun resolve (Lkotlin/reflect/KType;Ldev/appoutlet/some/core/ResolverChain;)Ljava/lang/Object;
+}
+
+public final class dev/appoutlet/some/core/ResolverChain {
+	public fun <init> (Ljava/util/List;Ldev/appoutlet/some/config/NullableStrategy;)V
+	public final fun getStack ()Ljava/util/List;
+	public final fun resolve (Lkotlin/reflect/KType;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/appoutlet/some/core/ResolverProvider {
+	public abstract fun createResolvers (Ldev/appoutlet/some/core/StrategyProvider;Lkotlin/random/Random;)Ljava/util/List;
+}
+
+public abstract interface class dev/appoutlet/some/core/StrategyProvider {
+	public abstract fun get (Lkotlin/reflect/KClass;)Ldev/appoutlet/some/config/Strategy;
+}
+
+public final class dev/appoutlet/some/core/StrategyProviderKt {
+	public static final fun strategyProviderOf ([Ldev/appoutlet/some/config/Strategy;)Ldev/appoutlet/some/core/StrategyProvider;
+}
+
+public final class dev/appoutlet/some/exception/SomeCircularReferenceException : java/lang/Exception {
+	public fun <init> (Lkotlin/reflect/KType;Ljava/util/List;)V
+}
+
+public final class dev/appoutlet/some/exception/SomeInstantiationException : java/lang/Exception {
+	public fun <init> (Lkotlin/reflect/KClass;Ljava/util/List;)V
+}
+
+public final class dev/appoutlet/some/exception/SomeMissingSubtypeException : java/lang/Exception {
+	public fun <init> (Lkotlin/reflect/KClass;Lkotlin/reflect/KType;)V
+}
+
+public final class dev/appoutlet/some/exception/SomeSubtypeMappingException : java/lang/Exception {
+	public fun <init> (Lkotlin/reflect/KClass;Lkotlin/reflect/KClass;Ljava/util/List;)V
+}
+
+public final class dev/appoutlet/some/exception/SomeUnresolvableTypeException : java/lang/Exception {
+	public fun <init> (Lkotlin/reflect/KType;)V
+}
+
