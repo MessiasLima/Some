@@ -19,6 +19,7 @@ import dev.appoutlet.some.resolver.FloatResolver
 import dev.appoutlet.some.resolver.IntResolver
 import dev.appoutlet.some.resolver.JavaDurationResolver
 import dev.appoutlet.some.resolver.JavaInstantResolver
+import dev.appoutlet.some.resolver.JavaUrlResolver
 import dev.appoutlet.some.resolver.JavaUuidResolver
 import dev.appoutlet.some.resolver.JavaZonedDateTimeResolver
 import dev.appoutlet.some.resolver.KotlinDurationResolver
@@ -142,6 +143,7 @@ data class SomeConfig(
             JavaInstantResolver(strategyProvider, random),
             JavaDurationResolver(random),
             JavaZonedDateTimeResolver(strategyProvider, random),
+            JavaUrlResolver(strategyProvider, random),
             OptionalResolver(strategyProvider, random),
             BigDecimalResolver(random),
             BigIntegerResolver(random),

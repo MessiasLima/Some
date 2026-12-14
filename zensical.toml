@@ -24,7 +24,8 @@ nav = [
         "strategies/default-value-strategy.md",
         "strategies/date-time-strategy.md",
         "strategies/zoned-date-time-strategy.md",
-        "strategies/throwable-strategy.md"
+        "strategies/throwable-strategy.md",
+        "strategies/url-strategy.md"
     ] },
     "supported-types.md",
     { "Android" = [

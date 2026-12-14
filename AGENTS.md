@@ -136,7 +136,7 @@ Order matters - first match wins:
    - **JDK types that are `sealed` on some JDK versions** (e.g. `java.time.ZoneId` on JDK 25) must be resolved
      *before* SealedClassResolver, or it picks a JDK-internal subclass that the module system won't let us construct.
 4. Primitive resolvers (String, Int, Long, etc.)
-5. **Kotlin native types FIRST** (KotlinUuidResolver, KotlinInstantResolver, KotlinDurationResolver)
-6. **Java types SECOND** (JavaUuidResolver, JavaInstantResolver, JavaDurationResolver, JavaZonedDateTimeResolver)
+5. **Kotlin native types FIRST** (KotlinUuidResolver, KotlinInstantResolver, KotlinDurationResolver, ... and so)
+6. **Java types SECOND** (JavaUuidResolver, JavaInstantResolver, JavaDurationResolver, ... and so)
 7. Collection resolvers (List, Set, Map, Array)
 8. ClassResolver (fallback for classes with constructors)
