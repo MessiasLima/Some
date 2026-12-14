@@ -14,7 +14,7 @@ private const val MAX_DIMENSION = 1000f
  *
  * @param random Random source used when generating dimensions.
  */
-class SizeResolver(
+internal class SizeResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<Size>()

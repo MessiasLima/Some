@@ -44,7 +44,7 @@ private const val MAX_FRAGMENT_LENGTH = 6
  * @param strategyProvider Provider of all configured generation strategies.
  * @param random Random source used when generating random URL components.
  */
-class JavaUrlResolver(
+internal class JavaUrlResolver(
     strategyProvider: StrategyProvider,
     private val random: Random
 ) : Resolver {

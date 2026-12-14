@@ -29,7 +29,7 @@ import kotlin.reflect.KType
  * @param typeFactories Map of complete types to user-provided type factory functions.
  * @param random Random source exposed to type factories through [FixtureContext].
  */
-class CustomFactoryResolver(
+internal class CustomFactoryResolver(
     private val strategyProvider: StrategyProvider,
     private val typeFactories: Map<KType, FixtureContext.() -> Any?>,
     private val random: Random,

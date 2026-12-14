@@ -18,7 +18,7 @@ import kotlin.reflect.typeOf
  * @param strategyProvider Provider of all configured generation strategies.
  * @param random Random source used for determining map size within the configured range.
  */
-class MapResolver(
+internal class MapResolver(
     strategyProvider: StrategyProvider,
     private val random: Random
 ) : Resolver {

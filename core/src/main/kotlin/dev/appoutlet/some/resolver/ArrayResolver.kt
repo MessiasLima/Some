@@ -15,7 +15,7 @@ import kotlin.reflect.KType
  * @param strategyProvider Provider of all configured generation strategies.
  * @param random Random source used for determining array size within the configured range.
  */
-class ArrayResolver(
+internal class ArrayResolver(
     strategyProvider: StrategyProvider,
     private val random: Random
 ) : Resolver {

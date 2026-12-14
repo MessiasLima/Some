@@ -28,6 +28,10 @@ android {
     }
 }
 
+kotlin {
+    jvmToolchain(17)
+}
+
 detekt { autoCorrect = true }
 
 dependencies {

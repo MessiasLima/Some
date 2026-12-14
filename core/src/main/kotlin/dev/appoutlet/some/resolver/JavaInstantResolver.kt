@@ -22,7 +22,7 @@ private const val NEAR_WINDOW_YEARS = 10L
  * @param strategyProvider Provider of configured strategies.
  * @param random The random source used for generation.
  */
-class JavaInstantResolver(
+internal class JavaInstantResolver(
     private val strategyProvider: StrategyProvider,
     private val random: Random,
 ) : Resolver {

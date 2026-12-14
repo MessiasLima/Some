@@ -11,7 +11,7 @@ import kotlin.reflect.KType
  *
  * @param random Shared random source accepted for consistency with the resolver provider API.
  */
-class PairResolver(
+internal class PairResolver(
     @Suppress("UNUSED_PARAMETER")
     random: Random
 ) : Resolver {

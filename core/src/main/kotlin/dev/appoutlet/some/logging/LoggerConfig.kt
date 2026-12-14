@@ -14,6 +14,6 @@ private val loggerConfig = mutableLoggerConfigInit(
     ),
 )
 
-fun getLogger(tag: String): Logger {
+internal fun getLogger(tag: String): Logger {
     return Logger(loggerConfig).withTag(tag)
 }

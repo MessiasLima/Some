@@ -59,6 +59,14 @@ Documentation pages are under `docs/` and the site config is in `zensical.toml`.
 - **File name matches class name** - `IntResolver.kt` contains `class IntResolver`
 - **Package structure mirrors functionality** - resolvers in `resolver/`, config in `config/`
 
+### Public API
+- **Built-in resolvers are `internal`** in every module (`core`, `android`, `retrofit`). Only `ResolverProvider`
+  implementations stay public, because `ServiceLoader` instantiates them.
+- Keep internals (caches, logging, resolver sets, config plumbing) `internal`. A public inline function that needs an
+  internal goes through a `@PublishedApi internal` helper, as `Some.kt` does.
+- Tests outside `core` build a `StrategyProvider` with `strategyProviderOf(...)` and a chain with
+  `ResolverChain(listOf(...), nullableStrategy)`.
+
 ### Naming Conventions
 - **Resolvers**: `{Type}Resolver` (e.g., `IntResolver`, `ListResolver`)
 - **Kotlin vs Java types**: Prefix with language (e.g., `KotlinDurationResolver`, `JavaDurationResolver`)
@@ -104,7 +112,7 @@ Each resolver should have 3+ tests:
 class MyTypeResolverTest {
     @Test
     fun `MyTypeResolver generates MyType values`() {
-        val resolver = MyTypeResolver(MyStrategy(), Random.Default)
+        val resolver = MyTypeResolver(strategyProviderOf(MyStrategy()), Random.Default)
         val result = resolver.resolve(typeOf<MyType>(), defaultTestChain)
         assertIs<MyType>(result)
     }

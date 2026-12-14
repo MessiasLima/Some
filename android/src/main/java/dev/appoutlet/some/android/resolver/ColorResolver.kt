@@ -12,7 +12,7 @@ import kotlin.reflect.typeOf
  *
  * @param random Random source used when generating RGB channel values.
  */
-class ColorResolver(
+internal class ColorResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<Color>()

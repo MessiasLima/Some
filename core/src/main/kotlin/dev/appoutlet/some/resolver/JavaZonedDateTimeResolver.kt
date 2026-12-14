@@ -32,7 +32,7 @@ private const val MAX_ZONE_OFFSET_HOURS = 18L
  * @param strategyProvider Provider of configured strategies.
  * @param random The random source used for generation.
  */
-class JavaZonedDateTimeResolver(
+internal class JavaZonedDateTimeResolver(
     private val strategyProvider: StrategyProvider,
     private val random: Random,
 ) : Resolver {

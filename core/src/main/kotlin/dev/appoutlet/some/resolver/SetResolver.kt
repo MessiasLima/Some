@@ -18,7 +18,7 @@ import kotlin.reflect.typeOf
  * @param strategyProvider Provider of all configured generation strategies.
  * @param random Random source used for determining set size within the configured range.
  */
-class SetResolver(
+internal class SetResolver(
     strategyProvider: StrategyProvider,
     private val random: Random
 ) : Resolver {

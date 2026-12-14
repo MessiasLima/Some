@@ -15,7 +15,7 @@ private const val MAX_SP = 100f
  *
  * @param random Random source used when generating values.
  */
-class SpResolver(
+internal class SpResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<TextUnit>()

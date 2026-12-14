@@ -27,7 +27,7 @@ private const val MILLIS_PER_SECOND = 1000L
  * @param strategyProvider Provider of configured strategies.
  * @param random The random source used for generation.
  */
-class DateResolver(
+internal class DateResolver(
     strategyProvider: StrategyProvider,
     private val random: Random,
 ) : Resolver {

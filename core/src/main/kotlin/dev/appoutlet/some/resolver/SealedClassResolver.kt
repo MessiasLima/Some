@@ -15,7 +15,7 @@ import kotlin.reflect.full.createType
  *
  * @param random Random source used to select a leaf subclass.
  */
-class SealedClassResolver(val random: Random) : Resolver {
+internal class SealedClassResolver(val random: Random) : Resolver {
     override fun canResolve(type: KType): Boolean {
         val kClass = type.classifier as? KClass<*> ?: return false
         return kClass.isSealed

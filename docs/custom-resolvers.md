@@ -55,7 +55,7 @@ interface ResolverProvider {
 `android/src/main/java/dev/appoutlet/some/android/resolver/UriResolver.kt` shows how a contributed resolver connects the requested type, its strategy, and the shared random source:
 
 ```kotlin
-class UriResolver(
+internal class UriResolver(
     strategyProvider: StrategyProvider,
     private val random: Random
 ) : Resolver {
@@ -78,6 +78,8 @@ class UriResolver(
 ```
 
 The snippet is trimmed; the full implementation also generates host, path, query, and fragment before calling `Uri.parse`. The strategy is fetched once in the constructor and falls back to its default, so the resolver behaves sensibly when no strategy is registered.
+
+Keep resolvers `internal`. `ServiceLoader` only instantiates the `ResolverProvider`, so the provider is the only class that has to be public. Internal resolvers keep your library's public API small, and you can change them without breaking consumers.
 
 ## Contributing resolvers: `AndroidResolverProvider`
 
@@ -155,6 +157,45 @@ someSetup {
 `resolve` can call `chain.resolve(type)` to let the rest of the chain generate nested values instead of constructing everything by hand. `ValueClassResolver` in `core/src/main/kotlin/dev/appoutlet/some/resolver/ValueClassResolver.kt` uses this to generate the underlying value of a value class before invoking its constructor.
 
 Use delegation whenever your custom type wraps other types that Some already knows how to generate.
+
+## Testing your resolver
+
+Some's public API has two building blocks for unit tests, so you don't need a full `someSetup { ... }`:
+
+- `ResolverChain(resolvers, nullableStrategy)` builds a chain from a list of resolvers. Pass stubs for the nested types your resolver delegates to.
+- `strategyProviderOf(vararg strategies)` builds a `StrategyProvider` that returns the given strategies. With no arguments, every lookup returns `null`, so the resolver uses its default strategy.
+
+```kotlin
+class StubResolver(private val type: KType, private val value: Any) : Resolver {
+    override fun canResolve(type: KType): Boolean = type == this.type
+    override fun resolve(type: KType, chain: ResolverChain): Any = value
+}
+
+class PairResolverTest {
+    @Test
+    fun `PairResolver delegates both generic types to the chain`() {
+        val chain = ResolverChain(
+            listOf(StubResolver(typeOf<String>(), "first"), StubResolver(typeOf<Int>(), 42)),
+            NullableStrategy.NullOnCircularReference,
+        )
+
+        val result = PairResolver(Random.Default).resolve(typeOf<Pair<String, Int>>(), chain)
+
+        assertEquals("first" to 42, result)
+    }
+
+    @Test
+    fun `UriResolver uses the registered strategy`() {
+        val resolver = UriResolver(strategyProviderOf(UriStrategy.Url), Random.Default)
+
+        val uri = resolver.resolve(typeOf<Uri>(), ResolverChain(emptyList(), null)) as Uri
+
+        assertEquals("https", uri.scheme)
+    }
+}
+```
+
+`strategyProviderOf` is also the easiest way to test a provider: `MyResolverProvider().createResolvers(strategyProviderOf(), Random.Default)`.
 
 ## Custom factories vs. custom resolvers
 

@@ -24,7 +24,7 @@ import kotlin.reflect.KType
  * @param strategyProvider Provider of all configured generation strategies.
  * @param random Random source used by [NullableStrategy.Random].
  */
-class OptionalResolver(
+internal class OptionalResolver(
     strategyProvider: StrategyProvider,
     private val random: Random
 ) : Resolver {

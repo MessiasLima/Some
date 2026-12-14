@@ -11,7 +11,7 @@ import kotlin.reflect.KClass
  *
  * @param strategies Map of strategy instances keyed by their base type.
  */
-class DefaultStrategyProvider(
+internal class DefaultStrategyProvider(
     private val strategies: Map<KClass<out Strategy>, Strategy> = emptyMap()
 ) : StrategyProvider {
     @Suppress("UNCHECKED_CAST")

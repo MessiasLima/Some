@@ -12,7 +12,7 @@ import kotlin.reflect.typeOf
  *
  * @param random Random source used when generating coordinates.
  */
-class PointResolver(
+internal class PointResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<Point>()

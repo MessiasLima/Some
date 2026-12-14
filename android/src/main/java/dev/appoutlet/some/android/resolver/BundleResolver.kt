@@ -19,7 +19,7 @@ private const val MAX_STRING_LENGTH = 10
  *
  * @param random Random source used when generating values.
  */
-class BundleResolver(
+internal class BundleResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<Bundle>()

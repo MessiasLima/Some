@@ -25,7 +25,7 @@ private const val SECONDS_PER_DAY = 86_400L
  * @param strategyProvider Provider of configured strategies.
  * @param random The random source used for generation.
  */
-class LocalDateResolver(
+internal class LocalDateResolver(
     private val strategyProvider: StrategyProvider,
     private val random: Random,
 ) : Resolver {

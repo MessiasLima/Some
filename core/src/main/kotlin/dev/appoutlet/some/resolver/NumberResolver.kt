@@ -26,7 +26,7 @@ private val numberTypes = listOf(
  *
  * @param random Random source used to select which concrete numeric type is generated.
  */
-class NumberResolver(
+internal class NumberResolver(
     private val random: Random
 ) : Resolver {
 

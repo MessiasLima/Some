@@ -9,7 +9,7 @@ import kotlin.random.Random
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
-class FloatResolver(
+internal class FloatResolver(
     strategyProvider: StrategyProvider,
     private val random: Random
 ) : Resolver {

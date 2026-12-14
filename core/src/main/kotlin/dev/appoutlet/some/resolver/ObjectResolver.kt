@@ -5,7 +5,7 @@ import dev.appoutlet.some.core.ResolverChain
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
 
-class ObjectResolver : Resolver {
+internal class ObjectResolver : Resolver {
     override fun canResolve(type: KType): Boolean {
         val kClass = type.classifier as? KClass<*> ?: return false
         return kClass.objectInstance != null
