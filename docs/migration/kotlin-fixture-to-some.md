@@ -161,7 +161,8 @@ val infinite = fixture
 
 ## Seeds and Strategies
 
-Use `seed` for reproducible generation:
+Use `seed` for reproducible generation. Seeded values can change when you upgrade Some or change your code, so a
+seed does not keep the values KotlinFixture produced; see [what a seed guarantees](../configuration.md#what-a-seed-guarantees).
 
 ```kotlin
 val fixture = kotlinFixture {

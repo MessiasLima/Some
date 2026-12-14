@@ -48,7 +48,8 @@ checkAll(Arb.some<User>(), Arb.some<Order>()) { user, order ->
 ```
 
 `Arb.some<T>()` reuses a single configured `Some` generator for the lifetime of the arb.
-If you need reproducible values across runs, configure `Some` with an explicit seed.
+If you need reproducible values, configure `Some` with an explicit seed. The values stay the same only while the
+Some version and your code stay the same; see [what a seed guarantees](configuration.md#what-a-seed-guarantees).
 
 ```kotlin
 checkAll(

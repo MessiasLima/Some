@@ -56,7 +56,8 @@ import kotlin.reflect.KType
  * Use [toBuilder] to derive a mutable copy of this configuration.
  *
  * @param strategies Map of registered strategy instances.
- * @param seed Seed for reproducible random generation. When `null`, [Random.Default] is used.
+ * @param seed Seed for reproducible random generation, for the same Some version and the same code. When `null`,
+ * [Random.Default] is used.
  * @param typeFactories Type factories keyed by the complete [KType]. Class-wide factories are stored with star
  * projections (`MyType<*>`), so they keep applying to every generic instantiation and nullable variant of the class.
  * @param propertyFactories Custom property factories keyed by class and property name.
