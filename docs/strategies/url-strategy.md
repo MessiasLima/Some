@@ -1,10 +1,17 @@
 # URL Strategy
 
-Controls which scheme is used when generating `java.net.URL` values.
+Controls which scheme is used when generating `java.net.URL` and `java.net.URI` values. One setting applies to both types.
 
 This strategy is part of the shared API available through both `some-core` and `some-android`.
 
-Every generated URL is absolute and has a non-empty host and path, for example `https://k3fqz.io/ab/x9q2?pk=lm1#frag`. HTTP and HTTPS URLs may also carry a query string and a fragment. No connection is ever opened to a generated URL.
+Every generated URL or URI is absolute and has a non-empty host and path, for example `https://k3fqz.io/ab/x9q2?pk=lm1#frag`. HTTP and HTTPS values may also carry a query string and a fragment. No connection is ever opened to a generated URL.
+
+```kotlin
+val fixtures = someSetup { strategy(UrlStrategy.Https) }
+
+fixtures.some<URL>() // https://...
+fixtures.some<URI>() // https://...
+```
 
 ## Variants
 
@@ -53,5 +60,6 @@ some<URL> { strategy(UrlStrategy.File) }
 ## Affected types
 
 - `java.net.URL`
+- `java.net.URI`
 
 For `android.net.Uri`, see [Uri](../android/uri.md).
