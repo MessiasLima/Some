@@ -44,6 +44,7 @@ For types not listed here, register a [custom factory](custom-factories.md) or s
 | `java.time.ZoneId` | `some<ZoneId>()` | Random available JVM zone |
 | `java.time.ZoneOffset` | `some<ZoneOffset>()` | Random offset between `-18:00` and `+18:00` |
 | `java.util.Date` | `some<Date>()` | See [DateTime Strategy](strategies/date-time-strategy.md) |
+| `java.net.URL` | `some<URL>()` | See [URL Strategy](strategies/url-strategy.md) |
 | `java.lang.Exception` | `some<Exception>()` | See [Throwable Strategy](strategies/throwable-strategy.md) |
 | `java.lang.Throwable` | `some<Throwable>()` | See [Throwable Strategy](strategies/throwable-strategy.md) |
 | **Collections** | | |
