@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "dev.appoutlet"
-version = "0.7.1"
+version = "1.0.0"
 
 repositories {
     mavenCentral()
