@@ -62,6 +62,8 @@ All Detekt-enabled modules share the configuration in [`config/detekt/detekt.yml
 
 Every pull request is also checked by CI. The CI pipeline runs Detekt and all unit tests to make sure the code compiles, the minimum coverage requirements are met, and the code style is accepted.
 
+CI also validates the public API (ABI) of the published modules against the dumps committed in `<module>/api/`, so the public API never changes by accident. Update the dumps only when your change is meant to alter the public API, by running `./gradlew updateKotlinAbi` and committing the result. If the check fails and you did not mean to change the public API, fix the code instead (usually by making a declaration `internal`).
+
 Automated checks are important, but they are not the only review step. A human reviewer will always review the code before it is merged.
 
 ## Using AI for Coding
