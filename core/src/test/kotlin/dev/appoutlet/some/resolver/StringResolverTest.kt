@@ -14,7 +14,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 class StringResolverTest {
@@ -43,7 +42,6 @@ class StringResolverTest {
         assertEquals(result.length, customLength, "Expected length $customLength but got ${result.length}")
     }
 
-    @OptIn(ExperimentalUuidApi::class)
     @Test
     fun `StringResolver generates UUID when configured`() {
         val resolver = StringResolver(
