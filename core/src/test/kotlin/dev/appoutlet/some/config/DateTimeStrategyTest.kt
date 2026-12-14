@@ -1,5 +1,6 @@
 package dev.appoutlet.some.config
 
+import dev.appoutlet.some.some
 import dev.appoutlet.some.someSetup
 import java.time.Instant
 import java.time.LocalDate
@@ -92,8 +93,18 @@ class DateTimeStrategyTest {
 
     @Test
     fun `ZoneId is resolvable with the default configuration`() {
-        val fixtures = someSetup { }
+        assertTrue(some<ZoneId>().id in ZoneId.getAvailableZoneIds())
+    }
 
-        assertTrue(fixtures.some<ZoneId>().id in ZoneId.getAvailableZoneIds())
+    @Test
+    fun `ZoneOffset is resolvable with the default configuration`() {
+        val offset = some<ZoneOffset>()
+
+        assertTrue(offset.totalSeconds in ZoneOffset.MIN.totalSeconds..ZoneOffset.MAX.totalSeconds)
+    }
+
+    @Test
+    fun `ZonedDateTime is resolvable with the default configuration`() {
+        assertTrue(some<ZonedDateTime>().zone.id in ZoneId.getAvailableZoneIds())
     }
 }
