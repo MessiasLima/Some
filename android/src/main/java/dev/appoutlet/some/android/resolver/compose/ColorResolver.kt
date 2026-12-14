@@ -18,7 +18,7 @@ private const val HUE_MAX = 360f
  * @param strategyProvider Provider of all configured generation strategies.
  * @param random Random source used when generating channel values.
  */
-class ColorResolver(
+internal class ColorResolver(
     strategyProvider: StrategyProvider,
     private val random: Random
 ) : Resolver {

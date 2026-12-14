@@ -8,14 +8,16 @@ import kotlin.random.Random
  * Implementations are discovered at runtime via [java.util.ServiceLoader]. Third-party libraries
  * can ship their own provider to extend `Some` without requiring users to write configuration.
  *
- * Contributed resolvers are inserted between [NullableResolver][dev.appoutlet.some.resolver.NullableResolver]
- * and the built-in resolvers, giving them priority over built-in type handling while still allowing
- * user-registered type factories ([CustomTypeFactoryResolver][dev.appoutlet.some.resolver.CustomFactoryResolver])
- * to take precedence.
+ * Contributed resolvers are inserted between the built-in nullable resolver and the remaining built-in resolvers,
+ * giving them priority over built-in type handling while still allowing user-registered type factories to take
+ * precedence.
  *
  * Providers are discovered once per process and the same instances are reused for every configuration built
  * afterwards, including concurrent builds. Implementations must therefore be stateless or thread-safe, and
  * [createResolvers] may be invoked more than once.
+ *
+ * Only the provider must be public, because [java.util.ServiceLoader] instantiates it. The resolvers it returns can
+ * be `internal`. Use [strategyProviderOf] to call [createResolvers] from a unit test.
  */
 interface ResolverProvider {
     /**

@@ -15,7 +15,7 @@ import kotlin.reflect.KType
  *
  * @param resolvers Ordered resolver list. The first resolver that supports a type is used.
  */
-class Resolvers(
+internal class Resolvers(
     val resolvers: List<Resolver>,
 ) {
     private val cache = mutableMapOf<KType, Resolver?>()

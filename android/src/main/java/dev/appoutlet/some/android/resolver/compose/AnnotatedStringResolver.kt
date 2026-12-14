@@ -15,7 +15,7 @@ private const val MAX_TEXT_LENGTH = 20
  *
  * @param random Random source used when generating text.
  */
-class AnnotatedStringResolver(
+internal class AnnotatedStringResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<AnnotatedString>()

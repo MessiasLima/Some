@@ -14,7 +14,7 @@ import kotlin.reflect.typeOf
  *
  * @param random The random source used to pick the offset.
  */
-class ZoneOffsetResolver(private val random: Random) : Resolver {
+internal class ZoneOffsetResolver(private val random: Random) : Resolver {
     private val maxOffsetSeconds = ZoneOffset.MAX.totalSeconds
 
     override fun canResolve(type: KType): Boolean {

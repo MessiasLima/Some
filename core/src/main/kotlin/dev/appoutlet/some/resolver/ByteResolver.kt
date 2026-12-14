@@ -6,7 +6,7 @@ import kotlin.random.Random
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
-class ByteResolver(val random: Random) : Resolver {
+internal class ByteResolver(val random: Random) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<Byte>()
 
     override fun resolve(type: KType, chain: ResolverChain): Any {

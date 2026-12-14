@@ -17,7 +17,7 @@ import dev.appoutlet.some.android.resolver.compose.IntOffsetResolver
 import dev.appoutlet.some.android.resolver.compose.IntSizeResolver
 import dev.appoutlet.some.android.resolver.compose.OffsetResolver
 import dev.appoutlet.some.android.resolver.compose.SpResolver
-import dev.appoutlet.some.config.DefaultStrategyProvider
+import dev.appoutlet.some.core.strategyProviderOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.random.Random
@@ -28,7 +28,7 @@ import dev.appoutlet.some.android.resolver.compose.SizeResolver as ComposeSizeRe
 class AndroidResolverProviderTest {
     @Test
     fun `createResolvers returns the full Android resolver list`() {
-        val resolvers = AndroidResolverProvider().createResolvers(DefaultStrategyProvider(), Random.Default)
+        val resolvers = AndroidResolverProvider().createResolvers(strategyProviderOf(), Random.Default)
 
         assertEquals(
             listOf(

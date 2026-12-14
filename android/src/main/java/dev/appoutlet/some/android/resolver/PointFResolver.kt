@@ -14,7 +14,7 @@ private const val COORDINATE_BOUND = 1_000_000f
  *
  * @param random Random source used when generating coordinates.
  */
-class PointFResolver(
+internal class PointFResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<PointF>()

@@ -12,7 +12,7 @@ import kotlin.reflect.typeOf
  *
  * @param random Random source used when generating dimensions.
  */
-class SizeResolver(
+internal class SizeResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<Size>()

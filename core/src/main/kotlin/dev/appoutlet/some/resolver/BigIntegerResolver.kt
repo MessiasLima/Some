@@ -7,7 +7,7 @@ import kotlin.random.Random
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
-class BigIntegerResolver(val random: Random) : Resolver {
+internal class BigIntegerResolver(val random: Random) : Resolver {
     override fun canResolve(type: KType): Boolean {
         return type == typeOf<BigInteger>()
     }

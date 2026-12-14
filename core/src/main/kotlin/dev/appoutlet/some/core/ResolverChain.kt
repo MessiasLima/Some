@@ -13,24 +13,33 @@ import kotlin.reflect.full.withNullability
  *
  * This class maintains a mutable stack of types currently being resolved to detect circular references.
  * Each call to `some()` creates a new instance of this session, so the stack is never shared between resolutions.
- * Resolver selection is cached in [Resolvers], which can be shared by every session created for the same
- * resolver configuration.
+ * Resolver selection is cached per resolver configuration and shared by every session created for it.
+ *
+ * ## Testing a custom resolver
+ *
+ * Build a chain from the resolvers your resolver delegates to, and pass it to [Resolver.resolve]:
+ *
+ * ```kotlin
+ * val chain = ResolverChain(listOf(StubStringResolver()), NullableStrategy.NullOnCircularReference)
+ * val value = MyResolver(strategyProviderOf(), Random(1)).resolve(typeOf<MyType>(), chain)
+ * ```
  *
  * @param resolvers Resolver set that provides the ordered resolver list and cached type matches.
  * @param nullableStrategy Strategy used when a circular reference is detected for a nullable type.
  */
-class ResolverChain(
+class ResolverChain internal constructor(
     private val resolvers: Resolvers,
     nullableStrategy: NullableStrategy?,
 ) {
     /**
-     * Creates a session backed by a [Resolvers] instance local to this chain.
+     * Creates a session backed by a resolver list local to this chain.
      *
-     * Use this when the chain owns its resolver list. To share resolver selection across sessions, create one
-     * [Resolvers] and pass it to the primary constructor.
+     * The first resolver in [resolvers] that supports a type is used. This is the constructor to use when unit
+     * testing a custom [Resolver] that delegates nested types to the chain.
      *
      * @param resolvers Ordered resolver list. The first resolver that supports a type is used.
-     * @param nullableStrategy Strategy used when a circular reference is detected for a nullable type.
+     * @param nullableStrategy Strategy used when a circular reference is detected for a nullable type. `null`
+     * falls back to [NullableStrategy.default].
      */
     constructor(
         resolvers: List<Resolver>,
@@ -108,7 +117,7 @@ class ResolverChain(
      * Full type comparison ignoring only outer nullability treats `T` and `T?` as the same logical type, which is
      * required to detect recursive fields such as `data class Node(val next: Node?)`. The non-nullable case
      * immediately after a nullable stack entry is not circular: that is the expected path where
-     * [dev.appoutlet.some.resolver.NullableResolver] unwraps `T?` into `T` before resolving the concrete value.
+     * the built-in nullable resolver unwraps `T?` into `T` before resolving the concrete value.
      */
     private fun detectCircularReference(type: KType): Boolean {
         val normalizedType = type.withNullability(false)

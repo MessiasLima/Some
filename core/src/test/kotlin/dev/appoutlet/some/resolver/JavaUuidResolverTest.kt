@@ -8,7 +8,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlin.uuid.ExperimentalUuidApi
 
 class JavaUuidResolverTest {
     // UUID format: 8-4-4-4-12 hex digits
@@ -53,7 +52,6 @@ class JavaUuidResolverTest {
         assertTrue(resolver.canResolve(typeOf<UUID>()))
     }
 
-    @OptIn(ExperimentalUuidApi::class)
     @Test
     fun `JavaUuidResolver rejects non-UUID types`() {
         val resolver = JavaUuidResolver()

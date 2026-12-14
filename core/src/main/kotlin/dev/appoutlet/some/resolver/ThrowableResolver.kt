@@ -24,7 +24,7 @@ import kotlin.reflect.typeOf
  * @param strategyProvider Provider of all configured generation strategies.
  * @param random Random source shared with the message resolver.
  */
-class ThrowableResolver(
+internal class ThrowableResolver(
     strategyProvider: StrategyProvider,
     random: Random,
 ) : Resolver {

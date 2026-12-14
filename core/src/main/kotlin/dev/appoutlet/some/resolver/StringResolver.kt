@@ -8,7 +8,6 @@ import dev.appoutlet.some.core.get
 import kotlin.random.Random
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
@@ -17,8 +16,7 @@ import kotlin.uuid.Uuid
  * @param strategyProvider Provider of all configured generation strategies.
  * @param random Random source used when generating random strings.
  */
-@OptIn(ExperimentalUuidApi::class)
-class StringResolver(
+internal class StringResolver(
     strategyProvider: StrategyProvider,
     private val random: Random
 ) : Resolver {

@@ -16,7 +16,7 @@ import kotlin.reflect.typeOf
  *
  * @param random The random source used to pick a zone.
  */
-class ZoneIdResolver(private val random: Random) : Resolver {
+internal class ZoneIdResolver(private val random: Random) : Resolver {
     // Sorted so that a seeded random source always picks the same zone, whatever the set's iteration order.
     private val zoneIds by lazy { ZoneId.getAvailableZoneIds().sorted() }
 

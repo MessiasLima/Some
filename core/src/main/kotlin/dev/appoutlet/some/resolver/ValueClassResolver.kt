@@ -11,7 +11,7 @@ import kotlin.reflect.KType
  * Value class constructor information is cached process-wide by [ValueClassInfoCache]. The underlying value is still
  * resolved through the chain on every call.
  */
-class ValueClassResolver : Resolver {
+internal class ValueClassResolver : Resolver {
     override fun canResolve(type: KType): Boolean {
         val kClass = type.classifier as? KClass<*> ?: return false
         return kClass.isValue

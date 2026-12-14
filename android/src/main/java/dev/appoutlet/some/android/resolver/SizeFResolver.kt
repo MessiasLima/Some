@@ -14,7 +14,7 @@ private const val DIMENSION_BOUND = 1_000_000f
  *
  * @param random Random source used when generating dimensions.
  */
-class SizeFResolver(
+internal class SizeFResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<SizeF>()

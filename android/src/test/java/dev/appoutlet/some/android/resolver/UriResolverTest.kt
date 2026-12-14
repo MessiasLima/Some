@@ -2,9 +2,9 @@ package dev.appoutlet.some.android.resolver
 
 import android.net.Uri
 import dev.appoutlet.some.android.strategy.UriStrategy
-import dev.appoutlet.some.config.DefaultStrategyProvider
 import dev.appoutlet.some.config.NullableStrategy
 import dev.appoutlet.some.core.ResolverChain
+import dev.appoutlet.some.core.strategyProviderOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -19,13 +19,13 @@ import kotlin.reflect.typeOf
 class UriResolverTest {
     @Test
     fun `UriResolver canResolve detects Uri type`() {
-        val resolver = UriResolver(DefaultStrategyProvider(), Random.Default)
+        val resolver = UriResolver(strategyProviderOf(), Random.Default)
         assertTrue(resolver.canResolve(typeOf<Uri>()))
     }
 
     @Test
     fun `UriResolver rejects non-Uri types`() {
-        val resolver = UriResolver(DefaultStrategyProvider(), Random.Default)
+        val resolver = UriResolver(strategyProviderOf(), Random.Default)
         assertFalse(resolver.canResolve(typeOf<String>()))
         assertFalse(resolver.canResolve(typeOf<Int>()))
     }
@@ -33,7 +33,7 @@ class UriResolverTest {
     @Test
     fun `UriStrategy Random generates URIs with allowed schemes`() {
         val resolver = UriResolver(
-            DefaultStrategyProvider(mapOf(UriStrategy::class to UriStrategy.Random)),
+            strategyProviderOf(UriStrategy.Random),
             Random.Default
         )
 
@@ -50,7 +50,7 @@ class UriResolverTest {
     @Test
     fun `UriStrategy Url generates only https URIs`() {
         val resolver = UriResolver(
-            DefaultStrategyProvider(mapOf(UriStrategy::class to UriStrategy.Url)),
+            strategyProviderOf(UriStrategy.Url),
             Random.Default
         )
 
@@ -67,7 +67,7 @@ class UriResolverTest {
     @Test
     fun `UriStrategy Content generates only content URIs`() {
         val resolver = UriResolver(
-            DefaultStrategyProvider(mapOf(UriStrategy::class to UriStrategy.Content)),
+            strategyProviderOf(UriStrategy.Content),
             Random.Default
         )
 
@@ -81,7 +81,7 @@ class UriResolverTest {
     @Test
     fun `UriStrategy File generates only file URIs`() {
         val resolver = UriResolver(
-            DefaultStrategyProvider(mapOf(UriStrategy::class to UriStrategy.File)),
+            strategyProviderOf(UriStrategy.File),
             Random.Default
         )
 
@@ -94,7 +94,7 @@ class UriResolverTest {
 
     @Test
     fun `Generated URIs are parseable by Uri parse`() {
-        val resolver = UriResolver(DefaultStrategyProvider(), Random.Default)
+        val resolver = UriResolver(strategyProviderOf(), Random.Default)
 
         repeat(20) {
             val result = resolver.resolve(typeOf<Uri>(), testChain) as Uri
@@ -106,7 +106,7 @@ class UriResolverTest {
 
     @Test
     fun `Default strategy is Random`() {
-        val resolver = UriResolver(DefaultStrategyProvider(), Random.Default)
+        val resolver = UriResolver(strategyProviderOf(), Random.Default)
         val result = resolver.resolve(typeOf<Uri>(), testChain) as Uri
         assertTrue(
             "Expected scheme in [content, file, https] but got ${result.scheme}",

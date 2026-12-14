@@ -46,7 +46,7 @@ import kotlin.reflect.jvm.isAccessible
  * @param propertyFactories Per-property factories keyed by owning class and constructor parameter name.
  * @param random Random source exposed to property factories through [FixtureContext].
  */
-class ClassResolver(
+internal class ClassResolver(
     private val strategyProvider: StrategyProvider,
     private val propertyFactories: Map<Pair<KClass<*>, String>, FixtureContext.() -> Any?> = emptyMap(),
     private val random: Random = Random.Default,

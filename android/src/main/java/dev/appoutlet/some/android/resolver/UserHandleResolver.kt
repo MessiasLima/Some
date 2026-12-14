@@ -12,7 +12,7 @@ import kotlin.reflect.typeOf
  *
  * @param random Random source used when generating a non-system application UID.
  */
-class UserHandleResolver(
+internal class UserHandleResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<UserHandle>()

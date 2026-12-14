@@ -14,7 +14,7 @@ private const val MAX_DP = 1000f
  *
  * @param random Random source used when generating values.
  */
-class DpResolver(
+internal class DpResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<Dp>()

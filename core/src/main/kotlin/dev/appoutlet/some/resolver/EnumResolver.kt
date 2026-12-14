@@ -6,7 +6,7 @@ import kotlin.random.Random
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
 
-class EnumResolver(val random: Random) : Resolver {
+internal class EnumResolver(val random: Random) : Resolver {
     override fun canResolve(type: KType): Boolean {
         val kClass = type.classifier as? KClass<*> ?: return false
         return kClass.java.isEnum

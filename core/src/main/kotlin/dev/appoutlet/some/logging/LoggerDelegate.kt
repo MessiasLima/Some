@@ -5,7 +5,7 @@ package dev.appoutlet.some.logging
 import co.touchlab.kermit.Logger
 import kotlin.reflect.KProperty
 
-class LoggerDelegate {
+internal class LoggerDelegate {
     operator fun getValue(thisRef: Any, property: KProperty<*>): Logger {
         return getLogger(
             thisRef::class.simpleName ?: thisRef::class.qualifiedName ?: "Unknown class"
@@ -13,4 +13,4 @@ class LoggerDelegate {
     }
 }
 
-fun logger(): LoggerDelegate = LoggerDelegate()
+internal fun logger(): LoggerDelegate = LoggerDelegate()

@@ -16,7 +16,7 @@ private const val COORDINATE_BOUND = 1000f
  *
  * @param random Random source used when generating coordinates.
  */
-class RectResolver(
+internal class RectResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<Rect>()

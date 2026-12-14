@@ -6,7 +6,7 @@ import java.util.UUID
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
-class JavaUuidResolver : Resolver {
+internal class JavaUuidResolver : Resolver {
     override fun canResolve(type: KType): Boolean {
         return type == typeOf<UUID>()
     }

@@ -8,7 +8,7 @@ import kotlin.reflect.KType
 /**
  * Resolves [Response] values by delegating their body type to the active resolver chain.
  */
-class ResponseResolver : Resolver {
+internal class ResponseResolver : Resolver {
     override fun canResolve(type: KType): Boolean = type.classifier == Response::class
 
     override fun resolve(type: KType, chain: ResolverChain): Any {

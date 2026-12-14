@@ -117,7 +117,7 @@ data class SomeConfig(
      * @param random Random source shared by resolvers that generate randomized values.
      * @return The ordered [Resolver] list for this configuration.
      */
-    fun buildResolvers(random: Random = buildRandom()): List<Resolver> {
+    internal fun buildResolvers(random: Random = buildRandom()): List<Resolver> {
         val builtInResolvers = listOf(
             SubtypeResolver(subTypes),
             ObjectResolver(),

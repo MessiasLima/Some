@@ -4,11 +4,9 @@ import dev.appoutlet.some.core.Resolver
 import dev.appoutlet.some.core.ResolverChain
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
-@OptIn(ExperimentalUuidApi::class)
-class KotlinUuidResolver : Resolver {
+internal class KotlinUuidResolver : Resolver {
     override fun canResolve(type: KType): Boolean {
         return type == typeOf<Uuid>()
     }

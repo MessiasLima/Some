@@ -22,7 +22,7 @@ import kotlin.reflect.full.createType
  *
  * @param subTypes Mapping from a parent class to the concrete subtype that should be generated for it.
  */
-class SubtypeResolver(
+internal class SubtypeResolver(
     private val subTypes: Map<KClass<*>, KClass<*>>,
 ) : Resolver {
     override fun canResolve(type: KType): Boolean {

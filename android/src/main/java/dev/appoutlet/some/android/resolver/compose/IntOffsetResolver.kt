@@ -14,7 +14,7 @@ private const val COORDINATE_BOUND = 1000
  *
  * @param random Random source used when generating coordinates.
  */
-class IntOffsetResolver(
+internal class IntOffsetResolver(
     private val random: Random
 ) : Resolver {
     override fun canResolve(type: KType): Boolean = type == typeOf<IntOffset>()

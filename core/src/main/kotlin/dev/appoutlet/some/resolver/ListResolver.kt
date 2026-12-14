@@ -18,7 +18,7 @@ import kotlin.reflect.typeOf
  * @param strategyProvider Provider of all configured generation strategies.
  * @param random Random source used for determining list size within the configured range.
  */
-class ListResolver(
+internal class ListResolver(
     strategyProvider: StrategyProvider,
     private val random: Random
 ) : Resolver {

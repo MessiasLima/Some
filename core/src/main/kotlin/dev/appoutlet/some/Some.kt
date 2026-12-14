@@ -23,12 +23,12 @@ import kotlin.reflect.typeOf
  *
  * @param resolvers Resolver set used to generate values.
  * @param random Random source shared by resolvers created for this instance.
- * @param config Configuration used by this generator.
+ * @property config Configuration used by this generator. Derive a variant with [SomeConfig.toBuilder].
  */
 class Some internal constructor(
-    val resolvers: Resolvers,
-    val random: Random,
-    val config: SomeConfig
+    internal val resolvers: Resolvers,
+    internal val random: Random,
+    val config: SomeConfig,
 ) {
     /**
      * Creates a generator backed by a resolver set local to this instance.
@@ -37,7 +37,7 @@ class Some internal constructor(
      * @param random Random source shared by resolvers created for this instance.
      * @param config Configuration used by this generator.
      */
-    constructor(
+    internal constructor(
         resolvers: List<Resolver>,
         random: Random,
         config: SomeConfig,
@@ -50,10 +50,7 @@ class Some internal constructor(
      * @return Generated value of type [T].
      */
     @Suppress("MemberNameEqualsClassName")
-    inline fun <reified T> some(): T = ResolverChain(
-        resolvers,
-        config[NullableStrategy::class]
-    ).resolve(typeOf<T>()) as T
+    inline fun <reified T> some(): T = resolve(typeOf<T>()) as T
 
     /**
      * Generates a fixture value of type [T].
@@ -75,9 +72,34 @@ class Some internal constructor(
      * @param config Configuration overrides for this call.
      * @return Generated value of type [T].
      */
-    inline operator fun <reified T> invoke(noinline config: SomeConfigBuilder.() -> Unit = {}): T {
-        val aggregatedConfig = this.config.toBuilder().apply(config).build()
-        return Some(aggregatedConfig.buildResolvers(random), random, aggregatedConfig).some()
+    inline operator fun <reified T> invoke(noinline config: SomeConfigBuilder.() -> Unit = {}): T =
+        resolveWithOverrides(typeOf<T>(), config) as T
+
+    /**
+     * Resolves [type] with this instance's resolver set and configuration.
+     *
+     * Exposed for the public inline [some] so it can reach the resolver set without widening the public API.
+     *
+     * @param type Type to generate.
+     * @return A generated value of [type].
+     */
+    @PublishedApi
+    internal fun resolve(type: KType): Any? =
+        ResolverChain(resolvers, config[NullableStrategy::class]).resolve(type)
+
+    /**
+     * Resolves [type] with this instance's configuration plus [overrides], sharing this instance's [random].
+     *
+     * Exposed for the public inline [invoke] so it can build resolvers without widening the public API.
+     *
+     * @param type Type to generate.
+     * @param overrides Configuration overrides applied to a copy of [config].
+     * @return A generated value of [type].
+     */
+    @PublishedApi
+    internal fun resolveWithOverrides(type: KType, overrides: SomeConfigBuilder.() -> Unit): Any? {
+        val aggregatedConfig = config.toBuilder().apply(overrides).build()
+        return Some(aggregatedConfig.buildResolvers(random), random, aggregatedConfig).resolve(type)
     }
 }
 
@@ -98,7 +120,7 @@ fun someSetup(config: SomeConfigBuilder.() -> Unit = {}): Some {
 /**
  * Lazily-created default configuration used by top-level [some].
  */
-val defaultConfig: SomeConfig by lazy { SomeConfig() }
+private val defaultConfig: SomeConfig by lazy { SomeConfig() }
 
 /**
  * Resolver set shared by all top-level [some] calls.

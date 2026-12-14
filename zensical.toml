@@ -11,6 +11,7 @@ nav = [
     "getting-started.md",
     { "Migration" = [
         "migration/index.md",
+        "migration/0.7-to-0.8.md",
         "migration/0.2.1-to-0.2.2.md",
         "migration/kotlin-fixture-to-some.md"
     ] },
