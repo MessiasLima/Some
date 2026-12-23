@@ -2,11 +2,14 @@ package dev.appoutlet.some.resolver
 
 import dev.appoutlet.some.config.CollectionStrategy
 import dev.appoutlet.some.config.DefaultStrategyProvider
+import dev.appoutlet.some.some
+import dev.appoutlet.some.someSetup
 import dev.appoutlet.some.test.defaultTestChain
 import org.junit.jupiter.api.Assertions.assertFalse
 import kotlin.random.Random
 import kotlin.reflect.typeOf
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -58,6 +61,34 @@ class ArrayResolverTest {
         assertFalse(resolver.canResolve(typeOf<String>()))
         assertFalse(resolver.canResolve(typeOf<Int>()))
         assertFalse(resolver.canResolve(typeOf<List<String>>()))
+    }
+
+    @Test
+    fun `ArrayResolver generates arrays compatible with reified cast for boxed primitives`() {
+        val result = someSetup().some<Array<Byte>>()
+
+        assertEquals(Byte::class.javaObjectType, result.javaClass.componentType)
+    }
+
+    @Test
+    fun `ArrayResolver generates typed arrays for reference elements`() {
+        val result = someSetup().some<Array<String>>()
+
+        assertEquals(String::class.java, result.javaClass.componentType)
+    }
+
+    @Test
+    fun `ArrayResolver generates nested typed arrays`() {
+        val result = someSetup().some<Array<Array<Byte>>>()
+
+        assertEquals(Byte::class.javaObjectType, result.javaClass.componentType.componentType)
+    }
+
+    @Test
+    fun `ArrayResolver keeps typed component for nullable elements`() {
+        val result = someSetup().some<Array<String?>>()
+
+        assertEquals(String::class.java, result.javaClass.componentType)
     }
 
     @Test
