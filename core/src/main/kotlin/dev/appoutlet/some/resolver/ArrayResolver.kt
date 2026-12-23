@@ -8,6 +8,7 @@ import dev.appoutlet.some.core.get
 import kotlin.random.Random
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
+import java.lang.reflect.Array as ReflectArray
 
 /**
  * Resolves [Array] types using the active [CollectionStrategy].
@@ -35,6 +36,28 @@ internal class ArrayResolver(
             collectionStrategy.sizeRange.last + 1
         )
 
-        return Array(size) { chain.resolve(elementType) }
+        val array = ReflectArray.newInstance(arrayComponentType(elementType), size)
+        for (index in 0 until size) {
+            ReflectArray.set(array, index, chain.resolve(elementType))
+        }
+        return array
+    }
+
+    /**
+     * Returns the runtime component type for an array whose elements have [elementType].
+     *
+     * Primitive Kotlin types are boxed so the created array matches the reified `Array<T>` type at the call site,
+     * and nested `Array` element types recurse to the matching array class.
+     */
+    private fun arrayComponentType(elementType: KType): Class<*> {
+        val kClass = elementType.classifier as? KClass<*>
+        val nestedElementType = elementType.arguments.firstOrNull()?.type
+        return when {
+            kClass == null -> Any::class.java
+            kClass.qualifiedName == "kotlin.Array" && nestedElementType != null ->
+                ReflectArray.newInstance(arrayComponentType(nestedElementType), 0).javaClass
+            kClass.qualifiedName == "kotlin.Array" -> Any::class.java
+            else -> kClass.javaObjectType
+        }
     }
 }
